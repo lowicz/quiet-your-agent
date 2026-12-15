@@ -183,7 +183,7 @@ export function title(r) {
 
 export function body(r, { autoMerge = true } = {}) {
   const out = [marker(r.id, r.to),
-    `The official catalog now pins \`${r.id}\` to \`${r.to}\` (the list has \`${r.from}\`). Its code was fetched at both commits and run offline against a stand-in server, ${r.noSwitch ? 'as installed (it has no switch to set)' : "as installed and with the author's switch set"}, as \`npm run trial:addons\` does.`];
+    `The official catalog now pins \`${r.id}\` to \`${r.to}\` (the list has \`${r.from}\`). ${r.run === false ? 'It has no trial, so its code was not run.' : `Its code was fetched at both commits and run offline against a stand-in server, ${r.noSwitch ? 'as installed (it has no switch to set)' : "as installed and with the author's switch set"}, as \`npm run trial:addons\` does.`}`];
   if (r.verdict === 'same') {
     const stops = r.noSwitch ? 'the add-on has no switch, so only turning it off stops them' : 'the switch still stops them';
     out.push(`Both commits contact the same hosts with the same requests, ${stops}, and the linked lines are unchanged. Merging this moves the list to the new commit. ${autoMerge ? 'GitHub merges it by itself once its checks pass.' : 'Automatic merging is not available here, so a person merges it once its checks pass.'}`);

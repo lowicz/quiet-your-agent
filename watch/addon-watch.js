@@ -54,7 +54,7 @@ export async function watchAddons({ catalog, reviewed, deps, only, addons = ADDO
 async function examineMove(addon, { from, to }, deps) {
   const spec = SPECS[addon.id];
   if (!spec) {
-    return { from, to, verdict: 'changed', reasons: [`${addon.id} was read in its code, not run, so only a person can tell whether it behaves as before`], routine: false };
+    return { from, to, verdict: 'changed', reasons: [`${addon.id} was read in its code, not run, so only a person can tell whether it behaves as before`], routine: false, run: false };
   }
   const pin = pinOf(addon);
   const before = await deps.trial(addon.id, from);

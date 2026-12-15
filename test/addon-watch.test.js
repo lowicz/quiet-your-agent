@@ -184,6 +184,8 @@ test('a move whose linked lines read differently is changed, and one that was on
   const [z] = (await watch(moved('aws-startup-advisor', NEW), read, { only: 'aws-startup-advisor' })).addons;
   assert.deepEqual([z.verdict, z.routine, read.calls.trial], ['changed', false, []]);
   assert.match(z.reasons[0], /read in its code, not run/);
+  assert.match(body(z), /It has no trial, so its code was not run\./);
+  assert.doesNotMatch(body(z), /run offline|switch set/);
 });
 
 test('removed or relocated: reported with the pinned commit, with no trial and no pull request text', async () => {
