@@ -267,12 +267,12 @@ async function geminiSession(place, program, { quiet, extra, flags }) {
   try {
     await term.start();
     await term.ready(/Type your message/, 90);
-    // Gemini CLI queues what is typed while it still initializes and then runs the queue at once, where the
-    // second prompt cancels the first one's shell command. A slow macOS runner hit this, so the follow-ups
-    // wait until the first prompt has made its file; a session that never makes it fails its own check.
+    // Gemini CLI holds the shell command of the first prompt at a confirmation, and the next typed prompt is what
+    // answers it. Typed while Gemini still initializes (a slow macOS runner), the prompts are queued and run at once,
+    // and the second then cancels the pending command. So the follow-ups wait until the command is on the screen.
     await term.say(PROMPTS[0], 1);
-    for (let waited = 0; waited < 90 && resultFile(place.project) === 'missing'; waited += 1) await sleep(1);
-    await sleep(8);
+    await term.ready(/Allow execution of/, 90);
+    await sleep(2);
     for (const prompt of PROMPTS.slice(1)) await term.say(prompt, 12);
     await term.screen('after-prompts');
     await term.focus(false);
