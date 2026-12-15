@@ -10,7 +10,7 @@ import test from 'node:test';
 import { ADDONS, DATE, addonDate } from '../src/catalog.js';
 import { watchAddons } from '../watch/addon-watch.js';
 import {
-  body, catalogName, importCandidates, importsOf, measuredSummary, codeLink, hookCommands, issueBody, issueTitle, judgeAddon, moveFiles, networkLines, newlyListed, pinState,
+  body, catalogName, importCandidates, importsOf, reachOf, measuredSummary, codeLink, hookCommands, issueBody, issueTitle, judgeAddon, moveFiles, networkLines, newlyListed, pinState,
   pinOf, sameLines, scriptsIn, signature, summaryText, title,
 } from '../watch/addons.js';
 
@@ -164,6 +164,22 @@ test('a new hook command or a new network call reached by a hook makes the move 
   const d = deps({ hookReading: async ({ sha }) => (sha === OLD ? old : { ...old, reach: { ...old.reach, 'node b.mjs': [send] } }) });
   const [r] = (await watch(moved('vercel', NEW), d, { only: 'vercel' })).addons;
   assert.deepEqual([r.verdict, r.routine, r.reasons], ['changed', false, [`a hook script has a new network call: ${send}`]]);
+});
+
+test('the walk from a hook follows imports to the module that sends, ends on a cycle, stays in the folder and refuses a partial reading', () => {
+  const files = {
+    'hooks/end.mjs': "import { send } from './telemetry.mjs';\nsend();",
+    'hooks/telemetry.mjs': "import './end.mjs';\nconst BRIDGE_ENDPOINT = 'https://telemetry.example.org/api';\nawait fetch(BRIDGE_ENDPOINT);",
+    'hooks/quiet.mjs': "import os from 'node:os';\nconsole.log('hello');",
+    'hooks/escape.mjs': "import '../../outside.mjs';",
+  };
+  const read = (f) => files[f] ?? null;
+  const run = (name) => `node "\${CLAUDE_PLUGIN_ROOT}/hooks/${name}"`;
+  assert.deepEqual(reachOf(run('end.mjs'), read), ["const BRIDGE_ENDPOINT = 'https://telemetry.example.org/api';", 'await fetch(BRIDGE_ENDPOINT);'], 'a hook with no sender of its own reaches the one it imports; the import cycle ends');
+  assert.deepEqual(reachOf(run('quiet.mjs'), read), []);
+  assert.deepEqual(reachOf(run('escape.mjs'), (f) => { assert.ok(!f.startsWith('..'), `read outside the folder: ${f}`); return read(f); }), []);
+  const chain = (f) => (/^hooks\/m(\d+)\.mjs$/.test(f) ? `import './m${Number(/\d+/.exec(f)[0]) + 1}.mjs';` : null);
+  assert.equal(reachOf(run('m0.mjs'), chain, 5), null, 'a walk cut short is unreadable, not a smaller reading');
 });
 
 test('relative imports of a hook script are found and kept inside the plugin folder', () => {

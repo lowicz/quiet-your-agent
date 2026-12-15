@@ -246,6 +246,31 @@ export function importCandidates(from, spec) {
 }
 
 /**
+ * The network-looking lines a hook command reaches: its own, those of the scripts it runs and of the relative
+ * modules they import, inside the plugin folder. `read(file)` gives a file's text or null. Null when the walk
+ * passes `limit` files, because a partial reading must not be compared.
+ */
+export function reachOf(command, read, limit = 50) {
+  const lines = networkLines(command);
+  const queue = scriptsIn(command);
+  const seen = new Set();
+  while (queue.length) {
+    const file = queue.shift();
+    if (seen.has(file)) continue;
+    if (seen.size >= limit) return null;
+    seen.add(file);
+    const text = read(file);
+    if (text == null) continue;
+    lines.push(...networkLines(text));
+    for (const spec of importsOf(text)) {
+      const found = importCandidates(file, spec).find((f) => read(f) != null);
+      if (found) queue.push(found);
+    }
+  }
+  return [...new Set(lines)];
+}
+
+/**
  * Plugins the catalog lists that the review of the catalog did not cover.
  * `reviewed`: the names the review holds.
  */

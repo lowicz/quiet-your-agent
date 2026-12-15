@@ -15,8 +15,8 @@ import { ADDONS } from '../src/catalog.js';
 import { SPECS } from '../test/trial/addon-specs.js';
 import { fetchPinned, readFileAt } from '../test/trial/fetch.js';
 import {
-  CATALOG_URL, codeLink, hookCommands, importCandidates, importsOf, judgeAddon, measuredSummary, moveFiles, networkLines, newlyListed, pinOf, pinState, sameLines,
-  scriptsIn, sourceOf, summaryText,
+  CATALOG_URL, codeLink, hookCommands, judgeAddon, measuredSummary, moveFiles, newlyListed, pinOf, pinState, reachOf, sameLines,
+  sourceOf, summaryText,
 } from './addons.js';
 import { openAddonProposal, publishAddon, reportMissing } from './publish.js';
 import { LIST, readJson, writeJson } from './state.js';
@@ -113,26 +113,8 @@ function realDeps(tmp, results) {
       const declared = typeof manifest?.hooks === 'string' ? [json(manifest.hooks)] : [manifest?.hooks];
       const hooks = [...declared, json('hooks/hooks.json'), json('.claude-plugin/hooks.json'), json('hooks.json')].filter(Boolean);
       const commands = [...new Set(hooks.flatMap(hookCommands))];
-      // The script a hook runs often imports the module that sends: follow relative imports inside the plugin folder.
-      const reachOf = (command) => {
-        const seen = new Set();
-        const lines = networkLines(command);
-        const queue = scriptsIn(command);
-        while (queue.length && seen.size < 50) {
-          const file = queue.shift();
-          if (seen.has(file)) continue;
-          seen.add(file);
-          const text = read(file);
-          if (text == null) continue;
-          lines.push(...networkLines(text));
-          for (const spec of importsOf(text)) {
-            const found = importCandidates(file, spec).find((f) => read(f) != null);
-            if (found) queue.push(found);
-          }
-        }
-        return [...new Set(lines)];
-      };
-      return { commands, reach: Object.fromEntries(commands.map((c) => [c, reachOf(c)])) };
+      const reach = Object.fromEntries(commands.map((c) => [c, reachOf(c, read)]));
+      return Object.values(reach).includes(null) ? null : { commands, reach };
     },
     hooks(plugin) {
       const source = sourceOf(plugin);
