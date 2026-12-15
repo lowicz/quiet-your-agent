@@ -124,8 +124,14 @@ session measured and the agent still does the task. Switches that change nothing
 are recorded as seen. Switches for usage data or updates are never added by the
 job.
 
-A proposal merges itself when the quiet agent did the task and does no more
-unasked than before. Anything else stays open for a person.
+The job writes nothing to the default branch itself, which takes changes only
+through pull requests whose tests passed: a version checked with nothing new also
+arrives as a pull request, from the job's own branch for that agent, and a person
+merges each one. A pull request says when it needs no decision: the quiet agent
+did the task and does no more unasked than before. GitHub runs no pull request
+workflow for a pull request opened with the workflow token, so the job starts the
+test and trial workflows on that branch itself and their checks show on the pull
+request. A newer version replaces a pull request that was not merged yet.
 
 Every change that reaches the default branch and alters what the package holds,
 the daily job's included, is published to npm as the next patch version and

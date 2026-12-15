@@ -64,7 +64,7 @@ const CODEX_152 = { factory: session({ requests: 5, processes: 0, diskMb: 0 }), 
 const CODEX_163 = { factory: session({ requests: 7, processes: 2, diskMb: 411 }), quiet: session({ requests: 5 }) };
 const none = { admitted: [], ineffective: [], broke: [], pending: [] };
 
-test('a background process and a program copy that appear are reported, and the change enters by itself', () => {
+test('a background process and a program copy that appear are reported, and the proposal is routine', () => {
   const diff = differences(CODEX_152.factory, CODEX_163.factory).map(sentence);
   assert.deepEqual(diff, [
     'model requests: 5 -> 7',
@@ -73,7 +73,7 @@ test('a background process and a program copy that appear are reported, and the 
   ]);
   const verdict = decide({ base: CODEX_152, now: CODEX_163, candidates: none });
   assert.equal(verdict.verdict, 'proposal');
-  assert.equal(verdict.autoMerge, true, 'quiet still removes it, so nothing is left unasked');
+  assert.equal(verdict.routine, true, 'quiet still removes it, so nothing is left unasked');
 });
 
 test('a version with the same measurement is only recorded', () => {
@@ -86,13 +86,13 @@ test('a disk size within a quarter is the same, a size that appears is not', () 
   assert.equal(differences(session({ diskMb: 475 }), session({ diskMb: 0 })).length, 1);
 });
 
-test('a quiet agent that does not do the task, or does more unasked, is never merged by itself', () => {
+test('a quiet agent that does not do the task, or does more unasked, is never a routine proposal', () => {
   const failed = decide({ base: CODEX_163, now: { ...CODEX_163, quiet: session({ file: 'missing' }) }, candidates: none });
-  assert.deepEqual([failed.verdict, failed.autoMerge], ['proposal', false]);
+  assert.deepEqual([failed.verdict, failed.routine], ['proposal', false]);
   const worse = decide({ base: CODEX_163, now: { ...CODEX_163, quiet: session({ processes: 1 }) }, candidates: none });
-  assert.deepEqual([worse.verdict, worse.autoMerge], ['proposal', false]);
+  assert.deepEqual([worse.verdict, worse.routine], ['proposal', false]);
   const person = decide({ base: CODEX_163, now: CODEX_163, candidates: { ...none, pending: [{ key: 'env.DISABLE_X_TELEMETRY' }] } });
-  assert.deepEqual([person.verdict, person.autoMerge], ['proposal', false]);
+  assert.deepEqual([person.verdict, person.routine], ['proposal', false]);
 });
 
 test('a switch counts as removing something only when it removes and adds nothing', () => {
@@ -183,22 +183,43 @@ test('the pull request and commit say what changed in plain words', () => {
   assert.equal(title(result), 'fix(list): Codex 0.163.0 behaves differently, measurement updated');
   assert.match(body(result), /<!-- watch:codex:0\.163\.0 -->/);
   assert.match(body(result), /\| processes left after quitting \| 0 \| 2 \|/);
-  assert.match(body(result), /enters the list by itself/);
+  assert.match(body(result), /needs no decision: merge it once its checks pass/);
   assert.equal(summary(result), 'factory: model requests: 5 -> 7; factory: processes left running after quitting: 0 -> 2; factory: MB of program copies in the home folder: 0 -> 411');
   assert.equal(title({ ...result, verdict: 'unchanged' }), 'chore(watch): Codex 0.163.0 checked, nothing new');
+  const checked = body({ ...result, ...decide({ base: CODEX_163, now: CODEX_163, candidates: none }), base: CODEX_163, lines: [] });
+  assert.match(checked, /<!-- watch:codex:0\.163\.0 -->/, 'the next run finds the open pull request and does not measure this version again');
+  assert.match(checked, /Merging this records the version as checked/);
+  assert.doesNotMatch(checked, /Why this is open/);
 });
 
-test('publishing: nothing new is committed to main; a proposal is a branch and a pull request that merges only when allowed', () => {
+// Intent: main takes changes only through a pull request whose test checks passed, so the
+// watch never pushes there or merges. GitHub starts no pull_request workflow for a pull
+// request made with the workflow token, so the watch starts test.yml, which main requires.
+test('publishing: every result is a pull request from the agent branch with its checks started, never a push to main or a merge', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qya-publish-'));
   try {
     const remote = path.join(root, 'remote.git');
     const work = path.join(root, 'work');
     const bin = path.join(root, 'bin');
     const log = path.join(root, 'gh.log');
-    const sh = (cwd, ...args) => execFileSync(args[0], args.slice(1), { cwd, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x' } });
+    const open = path.join(root, 'pr-open');
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x' };
+    const sh = (cwd, ...args) => execFileSync(args[0], args.slice(1), { cwd, encoding: 'utf8', env }).trim();
     fs.mkdirSync(bin);
-    // Stands in for the GitHub CLI: records each call and says a proposal exists once one was created.
-    fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\necho "$@" >> ${log}\ncase "$1 $2" in\n"pr list") if grep -q "pr create" ${log}; then echo '[{"number":7,"body":"<!-- watch:codex:0.163.0 -->"}]'; else echo '[]'; fi;;\nesac\n`, { mode: 0o755 });
+    // Stands in for the GitHub CLI: records each call up to its body, a started workflow with the
+    // commit its branch holds on the remote, and says a pull request exists once one was created.
+    fs.writeFileSync(path.join(bin, 'gh'), [
+      '#!/bin/sh',
+      'line=""',
+      'for a in "$@"; do [ "$a" = --body ] && break; line="$line $a"; done',
+      `[ "$1 $2" = "workflow run" ] && line="$line $(git ls-remote origin "refs/heads/$5" | cut -f1)"`,
+      `echo "\${line# }" >> ${log}`,
+      `case "$1 $2" in`,
+      `"pr create") touch ${open};;`,
+      `"pr list") if [ -e ${open} ]; then echo '[{"number":7,"body":"<!-- watch:codex:0.163.0 -->"}]'; else echo '[]'; fi;;`,
+      'esac',
+      '',
+    ].join('\n'), { mode: 0o755 });
     sh(root, 'git', 'init', '--bare', '-b', 'main', remote);
     sh(root, 'git', 'clone', remote, work);
     fs.mkdirSync(path.join(work, 'src'));
@@ -208,29 +229,45 @@ test('publishing: nothing new is committed to main; a proposal is a branch and a
     sh(work, 'git', 'add', '.');
     sh(work, 'git', 'commit', '-m', 'start');
     sh(work, 'git', 'push', 'origin', 'HEAD:main');
-    const cases = [
-      { verdict: 'unchanged', autoMerge: false, expect: 'committed' },
-      { verdict: 'proposal', autoMerge: false, expect: 'opened' },
-      { verdict: 'proposal', autoMerge: true, expect: 'merged' },
-    ];
-    const results = [];
-    for (const [i, c] of cases.entries()) {
+    // Stands in for main's protection: the remote refuses every push to main.
+    fs.writeFileSync(path.join(remote, 'hooks/pre-receive'), '#!/bin/sh\nwhile read old new ref; do if [ "$ref" = refs/heads/main ]; then echo "main is protected" >&2; exit 1; fi; done\n', { mode: 0o755 });
+    const start = sh(root, 'git', '--git-dir', remote, 'rev-parse', 'main');
+
+    const publishAs = (i, over) => {
+      sh(work, 'git', 'checkout', '-q', 'main');
       fs.writeFileSync(path.join(work, 'src/list.json'), `{"n":${i}}\n`);
+      fs.writeFileSync(log, '');
       const result = {
-        agent: 'codex', from: '0.152.0', to: '0.163.0', verdict: c.verdict, autoMerge: c.autoMerge, reasons: ['x'], lines: [],
-        base: CODEX_152, now: CODEX_163, candidates: none, switches: [], notes: [], noisy: [],
+        agent: 'codex', from: '0.152.0', to: '0.163.0', reasons: [], routine: false, lines: [],
+        base: CODEX_152, now: CODEX_163, candidates: none, switches: [], notes: [], noisy: [], ...over,
       };
       fs.writeFileSync(path.join(root, 'result.json'), JSON.stringify(result));
       const out = execFileSync(process.execPath, ['--input-type=module', '-e', `import { publish } from ${JSON.stringify(new URL('../watch/publish.js', import.meta.url).href)}; import fs from 'node:fs'; console.log(JSON.stringify(publish(JSON.parse(fs.readFileSync(${JSON.stringify(path.join(root, 'result.json'))}, 'utf8')))));`],
-        { cwd: work, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x' } });
-      results.push(JSON.parse(out).published);
-      sh(work, 'git', 'checkout', 'main');
-      fs.rmSync(log, { force: true });
+        { cwd: work, encoding: 'utf8', env });
+      const calls = fs.readFileSync(log, 'utf8').split('\n').map((l) => l.trimEnd()).filter(Boolean);
+      const head = sh(root, 'git', '--git-dir', remote, 'rev-parse', 'watch/codex');
+      return { published: JSON.parse(out).published, calls, head, subject: sh(root, 'git', '--git-dir', remote, 'log', '-1', '--format=%s', 'watch/codex') };
+    };
+
+    const checked = publishAs(1, { verdict: 'unchanged' });
+    assert.equal(checked.published, 'opened');
+    assert.equal(checked.subject, 'chore(watch): Codex 0.163.0 checked, nothing new');
+    assert.ok(checked.calls.includes('pr create --head watch/codex --base main --title chore(watch): Codex 0.163.0 checked, nothing new'), checked.calls.join('\n'));
+    assert.ok(checked.calls.includes(`workflow run test.yml --ref watch/codex ${checked.head}`), 'the required tests run on the commit the pull request shows');
+
+    // A routine proposal needs no decision, yet it still waits for a person to merge it.
+    const routine = publishAs(2, { verdict: 'proposal', reasons: ['the measurement changed'], routine: true });
+    assert.equal(routine.published, 'updated');
+    assert.equal(routine.subject, 'fix(list): Codex 0.163.0 behaves differently, measurement updated');
+    assert.ok(routine.calls.includes('pr edit 7 --title fix(list): Codex 0.163.0 behaves differently, measurement updated'), routine.calls.join('\n'));
+    assert.ok(!routine.calls.some((c) => c.startsWith('pr create')), 'the open pull request is updated, not a second one opened');
+    assert.ok(routine.calls.includes(`workflow run test.yml --ref watch/codex ${routine.head}`), 'the tests run again on the new commit');
+
+    for (const { calls } of [checked, routine]) {
+      assert.ok(!calls.some((c) => c.startsWith('pr merge')), 'the watch never merges its own pull request');
+      assert.ok(calls.filter((c) => c.startsWith('workflow run')).every((c) => c.includes(' --ref watch/codex ')), 'checks start only on the pull request branch');
     }
-    assert.deepEqual(results, ['committed', 'opened', 'merged']);
-    const main = sh(root, 'git', '--git-dir', remote, 'log', '--format=%s', 'main');
-    assert.match(main, /chore\(watch\): Codex 0\.163\.0 checked, nothing new/);
-    assert.match(sh(root, 'git', '--git-dir', remote, 'branch', '--list'), /watch\/codex/);
+    assert.equal(sh(root, 'git', '--git-dir', remote, 'rev-parse', 'main'), start, 'main is untouched');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

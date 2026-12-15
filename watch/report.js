@@ -21,10 +21,14 @@ export const summary = (result) => (result.lines.length ? result.lines.join('; '
 
 export function body(result) {
   const out = [marker(result.agent, result.to), `${NAMES[result.agent]} ${result.to} was tried against ${result.from} with three prompts and a pause, once with factory settings and once after \`quiet\`. The agents ran offline against a stand-in model server.`];
-  out.push(`Why this is open: ${result.reasons.join('; ')}.`);
-  out.push(result.autoMerge
-    ? 'The quiet agent did the task and does no more unasked than before, so this enters the list by itself.'
-    : 'This needs a person: read the points below, then merge or close it.');
+  if (result.verdict === 'unchanged') {
+    out.push('Nothing measured changed and no new switch needs attention. Merging this records the version as checked, so `scan` shows it as measured.');
+  } else {
+    out.push(`Why this is open: ${result.reasons.join('; ')}.`);
+    out.push(result.routine
+      ? 'The quiet agent did the task and does no more unasked than before, so this needs no decision: merge it once its checks pass.'
+      : 'This needs a person: read the points below, then merge or close it.');
+  }
   out.push('### Factory settings', table(result.base.factory, result.now.factory), '### After quiet', table(result.base.quiet, result.now.quiet));
   if (result.lines.length) out.push('### What changed', ...result.lines.map((l) => `- ${l}`));
   const c = result.candidates;

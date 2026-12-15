@@ -1,11 +1,20 @@
-// Puts a result where the project keeps it: straight on the default branch when
-// nothing is new, otherwise as a pull request that merges itself when it may.
+// Puts a result where the project keeps it: a pull request from the agent's own
+// branch, which a person merges. The default branch takes changes only through a
+// pull request whose test checks passed, so the watch never pushes there or merges.
 import { execFileSync } from 'node:child_process';
 import { body, marker, title } from './report.js';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8' }).trim();
 const FILES = ['src/list.json', 'watch/state'];
+
+/**
+ * The workflows a pull request changing src/list.json runs. GitHub starts no workflow
+ * for a push or pull request made with the workflow token, except a manual start, so
+ * the watch starts them on its branch; their checks land on the pull request's head.
+ * watch.yml is left out: started by hand it runs the daily check again.
+ */
+export const CHECKS = ['test.yml', 'trial.yml'];
 
 /** The version a still-open proposal for this agent is about, or null. */
 export function openProposal(agent) {
@@ -24,29 +33,16 @@ function commit(message) {
 
 export function publish(result, { branch = 'main' } = {}) {
   const message = title(result);
-  if (result.verdict === 'unchanged') {
-    if (!commit(message)) return { published: 'nothing to commit' };
-    for (let attempt = 1; ; attempt++) {
-      try {
-        git('push', 'origin', `HEAD:${branch}`);
-        return { published: 'committed' };
-      } catch (error) {
-        if (attempt === 3) throw error;
-        // Another change landed first; the files this run wrote are its own, so replay on top.
-        git('-c', 'user.name=quiet-your-agent watch', '-c', 'user.email=watch@users.noreply.github.com', 'pull', '--rebase', 'origin', branch);
-      }
-    }
-  }
   const head = `watch/${result.agent}`;
   git('checkout', '-B', head);
-  commit(message);
+  if (!commit(message)) return { published: 'nothing to commit' };
+  // The branch always restarts from the default branch, so a newer check replaces an unmerged one.
   git('push', '--force', 'origin', head);
   const existing = openProposal(result.agent);
   const text = body(result);
   if (existing) gh('pr', 'edit', String(existing.number), '--title', message, '--body', text);
   else gh('pr', 'create', '--head', head, '--base', branch, '--title', message, '--body', text);
+  for (const workflow of CHECKS) gh('workflow', 'run', workflow, '--ref', head);
   const { number } = openProposal(result.agent);
-  if (!result.autoMerge) return { published: 'opened', number };
-  gh('pr', 'merge', String(number), '--squash', '--delete-branch');
-  return { published: 'merged', number };
+  return { published: existing ? 'updated' : 'opened', number };
 }
