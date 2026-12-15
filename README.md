@@ -9,7 +9,7 @@ Codex 0.177.4 left 3 processes running after it was closed, and 0 after `quiet`.
 In both cases the agent still did the task. Gemini CLI 0.73.0 sent usage
 statistics to Google and tried to install a newer version of itself; after
 `quiet --telemetry --updates` it did neither. Measured on 2026-12-15 on Linux;
-macOS gave the same numbers in CI for Claude Code and Codex.
+macOS gave the same numbers in CI.
 
 ```
 npx quiet-your-agent@latest scan
@@ -145,15 +145,14 @@ picks the form:
 
 | Format | Prints |
 | --- | --- |
-| `fragments` (default) | for each file, the fragment to merge in: JSON for Claude Code and the add-on file, TOML for Codex |
+| `fragments` (default) | for each file, the fragment to merge in: JSON for Claude Code, Gemini CLI and the add-on file, TOML for Codex |
 | `json` | one JSON document: each file, its key paths and values, and its fragment as text |
-| `nix` | a home-manager snippet: `programs.claude-code.settings`, `programs.codex.settings` and `home.file` for the add-on file |
-| `managed` | fragments for an organization: `managed-settings.json` and Codex's `managed_config.toml`, in the folders Claude Code and Codex read them from on this system |
+| `nix` | a home-manager snippet: `programs.claude-code.settings`, `programs.codex.settings` and `home.file` for the add-on file and Gemini CLI's settings |
+| `managed` | fragments for an organization: `managed-settings.json`, Codex's `managed_config.toml` and Gemini CLI's system `settings.json`, in the places each reads them from on this system |
 
 Lines that start with `#` in `fragments`, `nix` and `managed` are comments and
 file names. Home Manager makes settings files read-only links, so use its
-snippet instead of running `quiet`, not as well. Files that are not Claude Code's `settings.json` or
-Codex's `config.toml` are left out of `managed`, since an organization cannot
+snippet instead of running `quiet`, not as well. Files that are not the settings of Claude Code, Codex or Gemini CLI are left out of `managed`, since an organization cannot
 set them. In `nix`, Claude Code's `.claude.json` is left out as a comment, because
 Claude Code rewrites it itself.
 
@@ -163,7 +162,7 @@ Claude Code rewrites it itself.
   "not measured" until the daily job (below) has checked it, which includes the
   version of Claude Code's stable channel; its list of
   switches may be missing something new.
-- Measured on Linux and macOS for Claude Code and Codex, and on Linux for Gemini CLI. On other systems `scan` reads your settings, and
+- Measured on Linux and macOS. On other systems `scan` reads your settings, and
   `quiet` writes only with `--unmeasured-system`.
 - Windows is supported only inside WSL. Desktop apps and other agents are not
   covered, apart from the desktop updater that `--updates` turns off.
