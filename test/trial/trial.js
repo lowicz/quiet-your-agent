@@ -15,6 +15,14 @@ const run = promisify(execFile);
 const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(repo, 'trial-results'));
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'addon'];
 const EXPECTED = { claude: [9, 4], codex: [3, 0] };
+// Claude Code's broader switches, each alone on factory settings. `uploads` is how many
+// usage uploads are left; DO_NOT_TRACK=0 is a boolean and must leave them all.
+const UPLOADS = /^POST api\.anthropic\.com\/api\/(event_logging|eval)\//;
+const UMBRELLA = [
+  { name: 'nonessential', env: 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', value: '1', stops: true },
+  { name: 'do-not-track', env: 'DO_NOT_TRACK', value: '1', stops: true },
+  { name: 'do-not-track-0', env: 'DO_NOT_TRACK', value: '0', stops: false },
+];
 
 // Contacts that a switch removes from a Claude Code session, as the list's cost says. Each is
 // measured beside a session with factory settings (and, for the badge, in a GitHub repository).
@@ -83,6 +91,7 @@ async function main() {
         }
       }));
     }
+    if (wanted.includes('claude')) jobs.push(umbrellaTrial(work, authority, check));
     await Promise.all(jobs);
     if (wanted.includes('addon')) await addonTrial(work, authority, check);
     summary.versions = {};
@@ -96,6 +105,29 @@ async function main() {
   fs.writeFileSync(path.join(results, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
   for (const c of summary.checks) console.log(`${c.pass ? 'pass' : 'FAIL'}  ${c.name}: ${c.actual} (expected ${c.expected})`);
   process.exitCode = summary.checks.length && summary.checks.every((c) => c.pass) ? 0 : 1;
+}
+
+/**
+ * Which requests of a factory session stop when one broader switch is set, and which
+ * item of the list that confirms. Written to umbrella.json for the README and the list.
+ */
+async function umbrellaTrial(work, authority, check) {
+  const jobs = [{ name: 'umbrella-factory', extra: [] }, ...UMBRELLA.map((u) => ({
+    name: `umbrella-${u.name}`, extra: [{ path: ['env', u.env], raw: JSON.stringify(u.value) }],
+  }))];
+  const measured = await Promise.all(jobs.map((job) => measureSession({
+    agent: 'claude', program: CLAUDE, results, work, authority, name: job.name, extra: job.extra,
+  })));
+  const [factory, ...sessions] = measured;
+  const uploads = (m) => m.endpoints.filter((e) => UPLOADS.test(e));
+  check('claude umbrella factory: usage uploads', 'yes', uploads(factory).length ? 'yes' : 'no');
+  const stopped = {};
+  UMBRELLA.forEach((u, i) => {
+    check(`claude ${u.name}: task done`, 'ok', sessions[i].file);
+    check(`claude ${u.name}: usage uploads`, u.stops ? 'none' : 'yes', uploads(sessions[i]).length ? 'yes' : 'none');
+    stopped[u.name] = factory.endpoints.filter((e) => !sessions[i].endpoints.includes(e));
+  });
+  fs.writeFileSync(path.join(results, 'umbrella.json'), `${JSON.stringify({ factory: factory.endpoints, stopped }, null, 2)}\n`);
 }
 
 /** Does a switch written in settings.json reach the script an add-on runs? */

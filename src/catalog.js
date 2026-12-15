@@ -100,6 +100,13 @@ export const ACTIONS = [
     ...measured(`9 uploads, about 730 KB as sent, ${SESSION}`, '2.1.347'),
     group: 'telemetry',
     presence: true,
+    // Measured on 2.1.347 (`npm run trial`): with either set, the uploads to
+    // /api/event_logging and /api/eval stop. Any non-empty value of the first
+    // counts, "0" and "false" too; the second is a boolean, so "0" keeps telemetry on.
+    coveredBy: [
+      { env: 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', values: 'any' },
+      { env: 'DO_NOT_TRACK', values: ['1', 'true'] },
+    ],
     sideEffect: 'also stops feature-flag downloads; features that depend on them, such as Remote Control, can disappear',
   }),
   claude('marketplace', 'Automatic install of the official plugin catalog on first launch', 'env.CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL', '1', {

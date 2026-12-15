@@ -69,6 +69,19 @@ Telemetry and update checks stay as they are unless you ask:
   Codex, and stops the Codex desktop app updating itself. You are then not told about new versions, security fixes
   included.
 
+Claude Code also has broader switches. On 2.1.347 the trial (`npm run trial`)
+showed that setting `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` to any non-empty
+value, or `DO_NOT_TRACK` to `1` or `true`, stops the usage uploads to
+`api.anthropic.com/api/event_logging` and `/api/eval` that `--telemetry` would
+stop. `DO_NOT_TRACK=0` and an empty value stop nothing. `scan` therefore shows
+usage telemetry as off, naming the switch, and `quiet` leaves it alone and says
+why. The same precedence as for every switch applies: your organization's
+value first, then `settings.json` (whose value replaces the shell's), then the
+shell. A variable only in the shell does not stop `quiet` writing the setting, as
+it would not reach a session started elsewhere. Error reports, the survey and
+feedback drafts send no request in the session, so the trial cannot confirm that
+a broader switch turns them off; they stay shown as on.
+
 An add-on with no switch of its own (`aws-startup-advisor`) can only be turned
 off whole. `quiet` asks about that separately, or takes `--disable-addons`.
 
@@ -172,7 +185,10 @@ factory settings and after `quiet`. It needs `tmux`, `openssl`, Claude Code
 On Linux the agents run in a network namespace with no way out; on macOS a
 sandbox profile blocks everything but the local machine. Claude Code downloads
 the Shopify add-on before the network is cut. The run takes about five minutes
-and writes its evidence to `trial-results/`.
+and writes its evidence to `trial-results/`. For Claude Code it also runs factory
+settings with only `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, only
+`DO_NOT_TRACK=1` and only `DO_NOT_TRACK=0`, and lists in `umbrella.json` which
+requests stop.
 
 `npm run trial:addons` runs each listed add-on that sends data, as installed and
 with its switch set, offline on Linux, and checks what reached a stand-in
