@@ -2,6 +2,7 @@
 // three run here the way a person runs them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { makeContext } from '../src/context.js';
 import { inspect } from '../src/inspect.js';
@@ -390,6 +391,6 @@ test('undo from another folder with a relative CLAUDE_CONFIG_DIR gives the full 
   fs.mkdirSync(box.file('elsewhere'));
   process.chdir(box.file('elsewhere'));
   const output = ok(await box.run(['undo'], { extra: rel }));
-  assert.ok(output.includes(`Run undo with CLAUDE_CONFIG_DIR=${box.file('.claude')} (the full path).`), output);
+  assert.ok(output.includes(`Run undo with CLAUDE_CONFIG_DIR=${path.join(fs.realpathSync(box.home), '.claude')} (the full path).`), output);
   assert.doesNotMatch(output, /same CLAUDE_CONFIG_DIR/);
 });
