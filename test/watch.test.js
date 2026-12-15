@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { makeContext } from '../src/context.js';
 import { scan } from '../src/scan.js';
 import { sandbox } from './helpers.js';
@@ -333,4 +334,18 @@ test('a stable measurement says so in its commit and in what scan prints', (t) =
   scan(ctx, (line) => lines.push(line));
   assert.ok(lines.includes('  checked on 2026-12-16: same result as 2.1.347 (stable channel)'));
   assert.ok(!lines.some((l) => l.startsWith('  not measured')));
+});
+
+// Intent: a day with no new version passes the daily job. Its "Check each agent" step stopped with
+// ENOENT writing result.json, because only a trial makes the results folder.
+test('a nothing-new verdict writes its result into a results folder that does not exist yet', (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'qya-watch-cli-'));
+  t.after(() => fs.rmSync(work, { recursive: true, force: true }));
+  const { version } = JSON.parse(fs.readFileSync(new URL('../watch/state/codex.json', import.meta.url), 'utf8'));
+  const results = path.join(work, 'watch', 'codex');
+  execFileSync(process.execPath, [fileURLToPath(new URL('../watch/watch.js', import.meta.url)), 'run', 'codex', '--to', version, '--dry-run', '--results', results], {
+    env: { ...process.env, QYA_TRIAL_WORK: path.join(work, 'cache') }, encoding: 'utf8',
+  });
+  const written = JSON.parse(fs.readFileSync(path.join(results, 'result.json'), 'utf8'));
+  assert.deepEqual(written, { agent: 'codex', verdict: 'nothing-new', from: version, to: version });
 });
