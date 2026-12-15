@@ -28,7 +28,7 @@ if (outside) {
     await Promise.all(Array.from({ length: Math.min(spec.concurrency ?? 4, queue.length) }, async () => {
       for (let job = queue.shift(); job; job = queue.shift()) {
         measured[job.name] = await measureSession({
-          agent: spec.agent, program: spec.program, results: spec.results, work, authority, name: job.name, quiet: job.quiet, extra: job.extra ?? [],
+          agent: spec.agent, program: spec.program, results: spec.results, work, authority, name: job.name, quiet: job.quiet, extra: job.extra ?? [], config: job.config, pullRequest: job.pullRequest,
         });
       }
     }));

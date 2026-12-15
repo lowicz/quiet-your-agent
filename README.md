@@ -30,7 +30,9 @@ internet; the list of switches ships inside the package.
 
 - Claude Code: next-prompt suggestions, the recap written while you are away,
   the session title, subagent progress summaries, the feedback survey, spinner
-  tips, idle and precomputed compaction, and feedback drafts.
+  tips, idle and precomputed compaction, feedback drafts, the automatic install
+  of the official plugin catalog on first launch, and the pull request badge in
+  the footer.
 - Codex: the background server, tool suggestions, setup wizards, pets, the
   recap and tooltips.
 - Nine Claude Code add-ons from the official catalog, when they are installed:
@@ -51,6 +53,7 @@ Only the keys it shows you, in these files:
 | File | For |
 | --- | --- |
 | `settings.json` in `CLAUDE_CONFIG_DIR` or `~/.claude` | Claude Code and add-on switches |
+| `.claude.json` in `CLAUDE_CONFIG_DIR`, or `~/.claude.json` | the pull request badge switch, which Claude Code ignores in `settings.json` |
 | `config.toml` in `CODEX_HOME` or `~/.codex` | Codex |
 | `~/.data_agent_kit/config.json` | the `data-agent-kit` add-on |
 
@@ -62,12 +65,17 @@ Telemetry and update checks stay as they are unless you ask:
 
 - `--telemetry` turns off usage data and error reports. In Claude Code this also
   stops feature-flag downloads, so features such as Remote Control can disappear.
-- `--updates` turns off update checks in Codex, and stops the Codex desktop app
-  updating itself. You are then not told about new versions, security fixes
+- `--updates` turns off Claude Code's automatic updates and the update checks in
+  Codex, and stops the Codex desktop app updating itself. You are then not told about new versions, security fixes
   included.
 
 An add-on with no switch of its own (`aws-startup-advisor`) can only be turned
 off whole. `quiet` asks about that separately, or takes `--disable-addons`.
+
+`.claude.json` is Claude Code's whole global config and it rewrites the file
+often, so run `quiet` while Claude Code is closed. The earlier content that
+`undo` needs includes that file, which can hold account details; it stays
+readable only by you.
 
 `undo` restores a file byte for byte when nothing has edited it since. Otherwise
 it puts back only the keys that still hold what `quiet` wrote, and names the ones
@@ -92,6 +100,14 @@ the package.
   covered, apart from the desktop updater that `--updates` turns off.
 - No switch was found for the Codex session title request or for its download of
   announcements.
+- Claude Code's download of release notes (1 request at startup) is not listed:
+  its only switch is `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, which also stops
+  updates, telemetry, error reports and feature flags.
+- The plugin catalog install happens on the first launch of a machine, so the
+  switch changes nothing where the catalog is already registered. The pull
+  request badge is measured with a GitHub remote and a signed-in `gh`. The
+  auto-update request was seen with the native program; Claude Code installed
+  with npm made no such request in the trial.
 - Switches the measured session did not set off are listed without a cost.
 - Of the add-ons, `aws-startup-advisor` and `zilliz` were read, not run. For
   `azure` the hook was run but not the npm package that uploads.

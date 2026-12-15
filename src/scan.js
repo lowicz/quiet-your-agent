@@ -79,7 +79,7 @@ export function scan(ctx, out) {
       const files = (overrides ?? []).filter((l) => !l.selected);
       if (files.length) out(`            turned on again by ${files.map((l) => l.label).join(', ')} when started with --profile ${files.length > 1 ? '<name>' : files[0].name}`);
       out(`            cost: ${action.cost}`);
-      out(`            switch: ${show(action.path, action.raw)}${GROUP_NOTE[action.group] ?? ''}`);
+      out(`            switch: ${show(action.path, action.raw)}${action.file === 'claudeGlobal' ? ' in .claude.json' : ''}${GROUP_NOTE[action.group] ?? ''}`);
       out(action.measured
         ? `            measured: ${action.measured.version}, ${action.date ?? DATE}`
         : `            listed for: ${measured}, ${DATE} (cost not measured)`);

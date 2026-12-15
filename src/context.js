@@ -31,6 +31,9 @@ export function makeContext(env = process.env, platform = process.platform) {
     stateDir: path.join(path.resolve(env.XDG_STATE_HOME || path.join(home, '.local', 'state')), 'quiet-your-agent'),
     files: {
       claude: { path: path.join(claudeDir, 'settings.json'), doc: jsonDoc },
+      // Claude Code's global config keeps a few switches that settings.json ignores. It sits beside
+      // the folder when CLAUDE_CONFIG_DIR names one, and in the home folder otherwise.
+      claudeGlobal: { path: env.CLAUDE_CONFIG_DIR ? path.join(claudeDir, '.claude.json') : path.join(home, '.claude.json'), doc: jsonDoc },
       codex: { path: path.join(codexDir, 'config.toml'), doc: tomlDoc },
       ...Object.fromEntries(profileFiles(codexDir)),
       // The add-on reads this path under the home folder, whatever CLAUDE_CONFIG_DIR says.

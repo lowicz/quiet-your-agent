@@ -70,6 +70,8 @@ function restore(entry, config) {
 function howToReach(file) {
   const dir = path.dirname(file);
   if (path.basename(file) === 'settings.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path).`;
+  // The global config sits in the home folder, or in CLAUDE_CONFIG_DIR when that is set.
+  if (path.basename(file) === '.claude.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path), or with HOME=${dir} if the file is in your home folder.`;
   if (path.basename(file) === 'config.toml') return `Run undo with CODEX_HOME=${dir} (the full path).`;
   if (path.basename(dir) === '.data_agent_kit') return `Run undo with HOME=${path.dirname(dir)} (the full path).`;
   return 'Run undo with the same CLAUDE_CONFIG_DIR, CODEX_HOME and HOME, as full paths.';

@@ -42,6 +42,7 @@ test('quiet writes the listed keys and leaves telemetry and updates alone', asyn
       CLAUDE_CODE_DISABLE_TERMINAL_TITLE: '1',
       CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES: '1',
       CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY: '1',
+      CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1',
     },
     permissions: { allow: ['Bash'] },
     promptSuggestionEnabled: false,
@@ -67,8 +68,33 @@ test('the telemetry and update options name their cost and write their keys', as
   const { env } = settingsOf(box);
   assert.equal(env.DISABLE_TELEMETRY, '1');
   assert.equal(env.DISABLE_ERROR_REPORTING, '1');
+  assert.equal(env.DISABLE_AUTOUPDATER, '1');
   assert.match(box.read('.codex/config.toml'), /^check_for_update_on_startup = false$/m);
   assert.match(box.read('.codex/config.toml'), /\[analytics\]\nenabled = false\n/);
+});
+
+// Task: Claude Code's pull request badge is switched off in its global config, not in settings.json.
+test('the pull request badge switch goes to .claude.json, beside the folder when CLAUDE_CONFIG_DIR names one, and undo gives it back', async (t) => {
+  const global = '{\n  "numStartups": 12,\n  "projects": { "/x": { "hasTrustDialogAccepted": true } }\n}\n';
+  const box = sandbox(t, { '.claude/settings.json': '{}\n', '.claude.json': global, 'other/claude/settings.json': '{}\n' });
+  const output = ok(await box.run(['quiet', '--yes']));
+  assert.match(output, /Pull request badge in the footer/);
+  assert.deepEqual(JSON.parse(box.read('.claude.json')), { numStartups: 12, projects: { '/x': { hasTrustDialogAccepted: true } }, prStatusFooterEnabled: false });
+  assert.equal(JSON.parse(box.read('.claude/settings.json')).prStatusFooterEnabled, undefined);
+  ok(await box.run(['undo']));
+  assert.equal(box.read('.claude.json'), global);
+
+  const extra = { CLAUDE_CONFIG_DIR: box.file('other/claude') };
+  ok(await box.run(['quiet', '--yes'], { extra }));
+  assert.equal(JSON.parse(box.read('other/claude/.claude.json')).prStatusFooterEnabled, false);
+  assert.equal(box.read('.claude.json'), global, 'the home folder file is not touched');
+});
+
+test('the pull request badge counts as off once set, and scan says where the switch is', async (t) => {
+  const box = home(t);
+  assert.match(ok(await box.run(['scan'])), /\[on\] +Pull request badge in the footer\n +cost: 2 requests to api\.github\.com.*\n +switch: prStatusFooterEnabled = false in \.claude\.json/);
+  box.write('.claude.json', '{"prStatusFooterEnabled":false}\n');
+  assert.match(ok(await box.run(['scan'])), /\[off\] +Pull request badge in the footer/);
 });
 
 test('undo gives back untouched files byte for byte, after two runs as well', async (t) => {

@@ -102,6 +102,20 @@ export const ACTIONS = [
     presence: true,
     sideEffect: 'also stops feature-flag downloads; features that depend on them, such as Remote Control, can disappear',
   }),
+  claude('marketplace', 'Automatic install of the official plugin catalog on first launch', 'env.CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL', '1', {
+    ...measured(`1 download from downloads.claude.ai, on the first launch in a new home folder`, '2.1.347'),
+    sideEffect: 'the official plugin catalog is not added; "claude plugin marketplace add anthropics/claude-plugins-official" adds it later, and a machine that already has it keeps it',
+  }),
+  claude('pr-status', 'Pull request badge in the footer', 'prStatusFooterEnabled', false, {
+    ...measured(`2 requests to api.github.com and a run of the gh program ${SESSION} in a GitHub repository`, '2.1.347'),
+    file: 'claudeGlobal',
+    sideEffect: 'the badge for your open pull request disappears',
+  }),
+  claude('autoupdate', 'Automatic background updates', 'env.DISABLE_AUTOUPDATER', '1', {
+    ...measured(`1 request to downloads.claude.ai ${SESSION}, with the native program`, '2.1.347'),
+    group: 'updates',
+    sideEffect: 'Claude Code stops updating itself, so security fixes arrive only when you run "claude update"',
+  }),
   claude('error-reports', 'Error reports', 'env.DISABLE_ERROR_REPORTING', '1', {
     group: 'telemetry',
     presence: true,
@@ -147,6 +161,10 @@ export const NO_SWITCH = [
   { agent: 'codex', title: 'Session title written by a model', cost: `1 model request ${SESSION}`, version: '0.177.4' },
   { agent: 'codex', title: 'Download of announcements from GitHub', cost: `1 request ${SESSION}`, version: '0.177.4' },
 ];
+
+// Left out on purpose, measured on Claude Code 2.1.347: the download of release notes (1 request to
+// raw.githubusercontent.com at startup). Its only switch is CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC,
+// which also stops updates, telemetry, error reports and feature flags, so it is no switch for one request.
 
 const DO_NOT_TRACK = { env: 'DO_NOT_TRACK', off: ['1', 'true'] };
 
