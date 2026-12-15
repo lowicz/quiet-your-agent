@@ -18,7 +18,7 @@ import {
   CATALOG_URL, codeLink, hookCommands, judgeAddon, measuredSummary, moveFiles, networkLines, newlyListed, pinOf, pinState, sameLines,
   scriptsIn, sourceOf, summaryText,
 } from './addons.js';
-import { publishAddon, reportMissing } from './publish.js';
+import { openAddonProposal, publishAddon, reportMissing } from './publish.js';
 import { LIST, readJson, writeJson } from './state.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,7 +64,7 @@ async function examineMove(addon, { from, to }, deps) {
   const manifest = await deps.readFile({ repo: pin.repo, sha: to, file: `${pin.path ? `${pin.path}/` : ''}.claude-plugin/plugin.json` });
   let version = null;
   try { version = manifest ? JSON.parse(manifest).version ?? null : null; } catch { /* a manifest that does not parse keeps the listed version */ }
-  return { from, to, ...judged, routine: judged.verdict === 'same', version, summary: after ? measuredSummary(after) : null };
+  return { from, to, ...judged, routine: judged.verdict === 'same', version, summary: after ? measuredSummary(after, spec.noSwitch) : null, noSwitch: Boolean(spec.noSwitch) };
 }
 
 /** Writes the files of one move into the working copy. */
@@ -153,32 +153,53 @@ async function main() {
     const catalog = await loadCatalog(opt.marketplace);
     const reviewed = readJson(new URL('../docs/addons-review.json', import.meta.url)).plugins.map((p) => p.name);
     const found = await watchAddons({ catalog, reviewed, deps: realDeps(tmp, results), only: opt.only });
-    if (opt.publish) await publishAll(found);
+    const failures = opt.publish ? await publishAll(found) : [];
     if (opt.write) for (const r of found.addons.filter((x) => x.state === 'moved')) apply(ADDONS.find((a) => a.id === r.id), r);
-    const text = summaryText(found);
+    const text = summaryText({ ...found, error: failures.length ? failures.join('; ') : null });
     console.log(JSON.stringify(found, null, 2));
     fs.writeFileSync(path.join(results, 'result.json'), `${JSON.stringify(found, null, 2)}\n`);
     fs.writeFileSync(path.join(results, 'summary.md'), text);
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
     if (found.unread) console.log(`${found.unread} newly listed plugins were not read: the review list is out of date`);
+    if (failures.length) {
+      console.error(`not finished: ${failures.join('; ')}`);
+      process.exitCode = 1;
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-/** One pull request per moved add-on, from the default branch each time; an issue for one the catalog dropped. */
+/**
+ * One pull request per moved add-on, each from a clean default branch; an issue for one the catalog dropped.
+ * A failure for one add-on is kept and the others go on. Returns the failures.
+ */
 async function publishAll(found) {
   const base = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  const failures = [];
   for (const r of found.addons) {
-    if (r.state === 'moved') {
-      spawnSync('git', ['checkout', '-q', base], { cwd: root });
-      apply(ADDONS.find((a) => a.id === r.id), r);
-      r.published = publishAddon(r, { base }).published;
-    } else if (r.state === 'removed' || r.state === 'relocated') {
-      r.published = reportMissing(r);
+    try {
+      if (r.state === 'moved') {
+        // -f drops what an earlier add-on left in the working copy.
+        spawnSync('git', ['checkout', '-q', '-f', base], { cwd: root });
+        // As the agent watch does, look for an open proposal before writing anything.
+        const open = openAddonProposal(r.id);
+        if (open?.sha === r.to) {
+          r.published = `already proposed (#${open.number})`;
+          continue;
+        }
+        apply(ADDONS.find((a) => a.id === r.id), r);
+        r.published = publishAddon(r, { base }).published;
+      } else if (r.state === 'removed' || r.state === 'relocated') {
+        r.published = reportMissing(r);
+      }
+    } catch (error) {
+      r.published = `failed: ${String(error.message).split('\n')[0]}`;
+      failures.push(`${r.id}: ${r.published}`);
     }
   }
-  spawnSync('git', ['checkout', '-q', base], { cwd: root });
+  spawnSync('git', ['checkout', '-q', '-f', base], { cwd: root });
+  return failures;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

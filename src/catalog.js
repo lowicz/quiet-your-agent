@@ -178,6 +178,12 @@ const DO_NOT_TRACK = { env: 'DO_NOT_TRACK', off: ['1', 'true'] };
 /** The commit the list was checked at, from the link to the code. */
 export const commitOf = (addon) => /\/tree\/([0-9a-f]{40})/.exec(addon.source)?.[1];
 
+/** The date an add-on's code was last checked: the daily watch's record when it is for the pinned commit, else the list's. */
+export const addonDate = (addon, records = LISTED.addons) => {
+  const record = records?.[addon.id];
+  return record && record.sha === commitOf(addon) ? record.date : DATE;
+};
+
 export const ADDONS = [
   {
     id: 'shopify-ai-toolkit',

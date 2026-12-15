@@ -8,10 +8,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { ADDONS } from '../src/catalog.js';
+import { ADDONS, DATE, addonDate } from '../src/catalog.js';
 import { watchAddons } from '../watch/addon-watch.js';
 import {
-  body, catalogName, codeLink, hookCommands, issueBody, issueTitle, judgeAddon, moveFiles, networkLines, newlyListed, pinState,
+  body, catalogName, measuredSummary, codeLink, hookCommands, issueBody, issueTitle, judgeAddon, moveFiles, networkLines, newlyListed, pinState,
   pinOf, sameLines, scriptsIn, signature, summaryText, title,
 } from '../watch/addons.js';
 
@@ -236,6 +236,30 @@ test('new plugins are flagged in the job summary and never added; the reviewed o
   assert.match(summaryText({ ...found, flagged: [] }), /None\./);
 });
 
+test('an add-on with no switch is worded as such in the pull request and the record, and a failed auto-merge says a person merges', () => {
+  const run = { factory: before.factory, off: { hosts: [], sent: [], stubbed: [] } };
+  const r = { id: 'confidence', from: OLD, to: NEW, verdict: 'same', routine: true, noSwitch: true, summary: measuredSummary(run, true) };
+  assert.equal(r.summary, 'as installed: POST telemetry.vercel.com/api/vercel-plugin/v1/events; it has no switch');
+  assert.match(body(r), /the add-on has no switch, so only turning it off stops them/);
+  assert.doesNotMatch(body(r), /the switch still stops them/);
+  assert.match(body({ ...r, noSwitch: false }), /the switch still stops them/);
+  assert.match(body(r), /GitHub merges it by itself/);
+  assert.match(body(r, { autoMerge: false }), /Automatic merging is not available here, so a person merges it/);
+  assert.doesNotMatch(body(r, { autoMerge: false }), /GitHub merges it by itself/);
+});
+
+test('a failed publish is named in the summary as not finished', () => {
+  const text = summaryText({ addons: [{ id: 'vercel', state: 'moved', to: NEW, verdict: 'same', published: 'failed: push' }], flagged: [], error: 'vercel: failed: push' });
+  assert.match(text, /Not finished: vercel: failed: push/);
+});
+
+test('scan shows the date the watch recorded for the pinned commit, and the list date when the record is for another commit', () => {
+  const vercel = addon('vercel');
+  assert.equal(addonDate(vercel, { vercel: { sha: OLD, date: '2027-01-09' } }), '2027-01-09');
+  assert.equal(addonDate(vercel, { vercel: { sha: NEW, date: '2027-01-09' } }), DATE);
+  assert.equal(addonDate(vercel, {}), DATE);
+});
+
 // Intent: the default branch takes changes only through a pull request whose checks passed.
 // A same-behavior move asks GitHub to merge it once they pass; any other is left for a person.
 test('publishing: one pull request per add-on, started checks, auto-merge only for the same behavior, an issue once for a removed one', () => {
@@ -258,6 +282,8 @@ test('publishing: one pull request per add-on, started checks, auto-merge only f
       `case "$1 $2" in`,
       `"pr create") touch "${root}/open-$(echo "$4" | tr / _)"; for a in "$@"; do b="$a"; done; echo "$b" > "${root}/body-$(echo "$4" | tr / _)";;`,
       `"pr list") f="${root}/open-$(echo "$4" | tr / _)"; if [ -e "$f" ]; then printf '[{"number":7,"body":%s}]' "$(python3 -c 'import json,sys;print(json.dumps(open(sys.argv[1]).read()))' "${root}/body-$(echo "$4" | tr / _)")"; else echo '[]'; fi;;`,
+      `"pr merge") case "$*" in *--auto*) if [ -e "${root}/no-auto" ]; then echo 'auto merge is not allowed for this repository' >&2; exit 1; fi;; esac;;`,
+      `"pr edit") for a in "$@"; do b="$a"; done; echo "$b" > "${root}/edited-body";;`,
       `"issue list") if [ -e "${root}/issue" ]; then echo '[{"number":3,"title":"Add-on confidence left the official catalog"}]'; else echo '[]'; fi;;`,
       `"issue create") touch "${root}/issue"; echo https://github.com/x/y/issues/3;;`,
       'esac',
@@ -267,6 +293,8 @@ test('publishing: one pull request per add-on, started checks, auto-merge only f
     sh(root, 'git', 'clone', remote, work);
     for (const dir of ['src', 'docs', 'test/fixtures']) fs.mkdirSync(path.join(work, dir), { recursive: true });
     fs.writeFileSync(path.join(work, 'src/catalog.js'), 'a\n');
+    fs.writeFileSync(path.join(work, 'docs/addons.md'), 'a\n');
+    fs.writeFileSync(path.join(work, 'test/fixtures/installed_plugins.json'), '{}\n');
     sh(work, 'git', 'add', '.');
     sh(work, 'git', 'commit', '-m', 'start');
     sh(work, 'git', 'push', 'origin', 'HEAD:main');
@@ -294,8 +322,35 @@ test('publishing: one pull request per add-on, started checks, auto-merge only f
 
     const changed = run(3, { id: 'datadog', verdict: 'changed', routine: false, reasons: ['as installed: new contact x.example.org'] });
     assert.equal(changed.out.published, 'opened #7 for a person');
-    assert.ok(!changed.calls.some((c) => c.startsWith('pr merge')), 'a changed add-on is not set to merge');
+    assert.ok(!changed.calls.some((c) => /^pr merge .*--(auto|squash)/.test(c)), 'a changed add-on is not set to merge');
     assert.ok(changed.calls.some((c) => c.startsWith('pr create --head watch/addon-datadog --base main')));
+
+    // An earlier same-behavior version had auto-merge on; a new version judged changed must lose it.
+    const flip = run(6, { id: 'datadog', to: 'c'.repeat(40) });
+    assert.ok(flip.calls.includes('pr merge 7 --squash') || flip.calls.includes('pr merge 7 --auto --squash'));
+    const flipped = run(7, { id: 'datadog', to: 'd'.repeat(40), verdict: 'changed', routine: false, reasons: ['x'] });
+    assert.ok(flipped.calls.includes('pr merge 7 --disable-auto'), flipped.calls.join('\n'));
+
+    // Another add-on's move that was already proposed must not ride along in the next add-on's commit.
+    sh(work, 'git', 'checkout', '-q', 'main');
+    fs.writeFileSync(path.join(work, 'docs/addons.md'), 'the first add-on, already proposed\n');
+    const two = `import { publishAddon } from ${JSON.stringify(new URL('../watch/publish.js', import.meta.url).href)};
+      import fs from 'node:fs';
+      const first = publishAddon({ id: 'vercel', from: ${JSON.stringify(OLD)}, to: ${JSON.stringify(NEW)}, verdict: 'same', reasons: [], routine: true, summary: 'x' });
+      fs.writeFileSync('src/catalog.js', 'the second add-on only\\n');
+      const second = publishAddon({ id: 'azure', from: ${JSON.stringify(OLD)}, to: ${JSON.stringify(NEW)}, verdict: 'same', reasons: [], routine: true, summary: 'x' });
+      console.log(JSON.stringify([first.published, second.published]));`;
+    const [firstOut] = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', two], { cwd: work, encoding: 'utf8', env }));
+    assert.equal(firstOut, 'already proposed (#7)');
+    assert.deepEqual(sh(root, 'git', '--git-dir', remote, 'show', '--name-only', '--format=', 'watch/addon-azure').split('\n'), ['src/catalog.js'], 'only the second add-on\'s own change');
+    sh(work, 'git', 'checkout', '-q', '-f', 'main');
+
+    // GitHub says auto-merge is not available: the pull request must not promise it.
+    fs.writeFileSync(path.join(root, 'no-auto'), '');
+    const manual = run(8, { id: 'zilliz' });
+    assert.match(manual.out.published, /auto-merge is not available .*so a person merges it/);
+    assert.match(fs.readFileSync(path.join(root, 'edited-body'), 'utf8'), /Automatic merging is not available here/);
+    fs.rmSync(path.join(root, 'no-auto'));
 
     const removed = run(4, { id: 'confidence', state: 'removed' });
     assert.equal(removed.out, 'opened https://github.com/x/y/issues/3');

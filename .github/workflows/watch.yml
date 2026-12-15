@@ -93,6 +93,11 @@ jobs:
           git checkout -q "${GITHUB_REF_NAME}"
           if [ "$DRY" = "true" ]; then flag=""; else flag="--publish"; fi
           node watch/addon-watch.js $flag --results "$RUNNER_TEMP/watch/addons"
+      - name: Publish what earlier runs merged
+        # A merge made with the workflow token starts no workflow, so an add-on move that merged by
+        # itself would never reach npm. Release's own Decide step skips the run when nothing changed.
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        run: gh workflow run release.yml --ref "${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

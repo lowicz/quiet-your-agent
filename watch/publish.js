@@ -57,7 +57,7 @@ export function publish(result, { branch = 'main' } = {}) {
 const branchOfAddon = (id) => `watch/addon-${id}`;
 
 /** The still-open pull request of an add-on's branch, with the commit it is about. */
-function openAddonProposal(id) {
+export function openAddonProposal(id) {
   const [pr] = JSON.parse(gh('pr', 'list', '--head', branchOfAddon(id), '--state', 'open', '--json', 'number,body'));
   if (!pr) return null;
   return { number: pr.number, sha: new RegExp(addonMarker(id, '(\\S+?)')).exec(pr.body ?? '')?.[1] ?? null };
@@ -71,7 +71,11 @@ function openAddonProposal(id) {
 export function publishAddon(r, { base = 'main' } = {}) {
   const head = branchOfAddon(r.id);
   const open = openAddonProposal(r.id);
-  if (open?.sha === r.to) return { published: `already proposed (#${open.number})` };
+  // A move already proposed must leave nothing behind in the working copy for the next add-on's commit.
+  if (open?.sha === r.to) {
+    git('checkout', '--', 'src', 'docs', 'test/fixtures');
+    return { published: `already proposed (#${open.number})` };
+  }
   const message = addonTitle(r);
   git('checkout', '-B', head);
   git('add', 'src', 'docs', 'test/fixtures');
@@ -83,11 +87,16 @@ export function publishAddon(r, { base = 'main' } = {}) {
   else gh('pr', 'create', '--head', head, '--base', base, '--title', message, '--body', text);
   for (const workflow of CHECKS) gh('workflow', 'run', workflow, '--ref', head);
   const { number } = openAddonProposal(r.id);
-  if (!r.routine) return { published: `opened #${number} for a person` };
+  if (!r.routine) {
+    // GitHub keeps auto-merge through a push, so an earlier same-behavior version must lose it.
+    try { gh('pr', 'merge', String(number), '--disable-auto'); } catch { /* it was not on */ }
+    return { published: `opened #${number} for a person` };
+  }
   try {
     gh('pr', 'merge', String(number), '--auto', '--squash');
     return { published: `opened #${number}, merges when its checks pass` };
   } catch (error) {
+    gh('pr', 'edit', String(number), '--body', addonBody(r, { autoMerge: false }));
     return { published: `opened #${number}; auto-merge is not available (${String(error.message).split('\n')[0]}), so a person merges it` };
   }
 }

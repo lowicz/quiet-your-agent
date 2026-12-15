@@ -102,11 +102,12 @@ export function judgeAddon({ before, after, lines }) {
   return { verdict: reasons.length ? 'changed' : 'same', reasons };
 }
 
-/** The sentence `scan`-side records keep of a measured add-on. */
-export function measuredSummary(run) {
+/** The sentence the list keeps of a measured add-on; an add-on with no switch has nothing to compare. */
+export function measuredSummary(run, noSwitch = false) {
   const sig = signature(run.factory);
   const off = signature(run.off);
   const sends = sig.requests.length ? sig.requests.join(', ') : sig.hosts.concat(sig.started).join(', ') || 'nothing';
+  if (noSwitch) return `as installed: ${sends}; it has no switch`;
   return `as installed: ${sends}; with its switch: ${off.requests.concat(off.hosts, off.started).length ? 'something is still sent' : 'nothing sent'}`;
 }
 
@@ -164,11 +165,12 @@ export function title(r) {
     : `fix(list): ${r.id} moved to ${short(r.to)}, behavior changed`;
 }
 
-export function body(r) {
+export function body(r, { autoMerge = true } = {}) {
   const out = [marker(r.id, r.to),
     `The official catalog now pins \`${r.id}\` to \`${r.to}\` (the list has \`${r.from}\`). Its code was fetched at both commits and run offline against a stand-in server, as installed and with the author's switch set, as \`npm run trial:addons\` does.`];
   if (r.verdict === 'same') {
-    out.push('Both commits contact the same hosts with the same requests, the switch still stops them, and the linked lines are unchanged. Merging this moves the list to the new commit. GitHub merges it by itself once its checks pass.');
+    const stops = r.noSwitch ? 'the add-on has no switch, so only turning it off stops them' : 'the switch still stops them';
+    out.push(`Both commits contact the same hosts with the same requests, ${stops}, and the linked lines are unchanged. Merging this moves the list to the new commit. ${autoMerge ? 'GitHub merges it by itself once its checks pass.' : 'Automatic merging is not available here, so a person merges it once its checks pass.'}`);
     out.push(`Measured at the new commit: ${r.summary}.`);
   } else {
     out.push('This needs a person: the add-on does not behave as it did.', ...r.reasons.map((x) => `- ${x}`));
@@ -177,7 +179,7 @@ export function body(r) {
   return out.join('\n\n');
 }
 
-/** The pull request or issue words for an add-on the catalog does not list as before. */
+/** The issue words for an add-on the catalog does not list as before. */
 export function issueTitle(r) {
   return `Add-on ${r.id} ${r.state === 'removed' ? 'left' : 'changed in'} the official catalog`;
 }
