@@ -1,7 +1,19 @@
 {
   "name": "quiet-your-agent",
-  "version": "0.1.0",
-  "description": "See and turn off what your coding agents do unasked",
+  "version": "1.0.0",
+  "description": "See and turn off what Claude Code, Codex and their add-ons do unasked",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "ai-agents",
+    "telemetry",
+    "privacy",
+    "cli"
+  ],
+  "homepage": "https://github.com/lowicz/quiet-your-agent#readme",
+  "bugs": {
+    "url": "https://github.com/lowicz/quiet-your-agent/issues"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -23,5 +35,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lowicz/quiet-your-agent.git"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

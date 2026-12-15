@@ -37,6 +37,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
@@ -51,6 +52,8 @@ jobs:
           # Ubuntu 24.04 blocks the unprivileged namespace the trial cuts the network with.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm test
+      - name: Remember where the default branch stands
+        run: echo "START=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Check each agent
         env:
           AGENT: ${{ inputs.agent || 'both' }}
@@ -70,6 +73,14 @@ jobs:
               node watch/watch.js run "$agent" "${args[@]}" --results "$RUNNER_TEMP/watch/$agent"
             fi
           done
+      # A merge made with the workflow token starts no workflow, so ask for the release.
+      - name: Release what merged
+        if: github.event_name == 'schedule' || inputs.dry_run == false
+        run: |
+          git fetch -q origin "${GITHUB_REF_NAME}"
+          if [ "$(git rev-parse "origin/${GITHUB_REF_NAME}")" != "$START" ]; then
+            gh workflow run release.yml --ref "${GITHUB_REF_NAME}"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

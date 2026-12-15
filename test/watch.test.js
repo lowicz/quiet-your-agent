@@ -237,14 +237,14 @@ test('publishing: nothing new is committed to main; a proposal is a branch and a
 
 test('scan names a version the watch checked, and still flags one it did not', (t) => {
   const box = sandbox(t, { '.claude/settings.json': '{}\n' });
-  fs.writeFileSync(path.join(box.home, 'bin/claude'), '#!/bin/sh\necho "2.1.347 (Claude Code)"\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(box.home, 'bin/claude'), '#!/bin/sh\necho "2.1.348 (Claude Code)"\n', { mode: 0o755 });
   const lines = [];
   const ctx = makeContext(box.env, 'linux');
   scan(ctx, (line) => lines.push(line));
-  assert.ok(lines.includes('  not measured: the list was checked on 2.1.346, you have 2.1.347'));
+  assert.ok(lines.includes('  not measured: the list was checked on 2.1.347, you have 2.1.348'));
   lines.length = 0;
-  ctx.checked = () => [{ version: '2.1.347', date: '2026-12-16', summary: 'same result as 2.1.346' }];
+  ctx.checked = () => [{ version: '2.1.348', date: '2026-12-16', summary: 'same result as 2.1.347' }];
   scan(ctx, (line) => lines.push(line));
-  assert.ok(lines.includes('  checked on 2026-12-16: same result as 2.1.346'));
+  assert.ok(lines.includes('  checked on 2026-12-16: same result as 2.1.347'));
   assert.ok(!lines.some((l) => l.startsWith('  not measured')));
 });

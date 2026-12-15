@@ -21,7 +21,7 @@ jobs:
           node-version: 22
       - name: Install the measured agents
         run: |
-          npm install -g @anthropic-ai/claude-code@2.1.346 @openai/codex@0.177.4
+          npm install -g @anthropic-ai/claude-code@2.1.347 @openai/codex@0.177.4
           # Newer npm releases skip install scripts, which fetch the native program.
           node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
       - name: Prepare Linux

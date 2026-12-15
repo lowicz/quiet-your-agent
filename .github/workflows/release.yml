@@ -1,0 +1,62 @@
+# Publishes the package to npm and tags it, after a change to what the package
+# holds merges. The daily watch starts it by hand: a merge made with the
+# workflow token does not start workflows on its own.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [src/**, bin/**, package.json, README.md, LICENSE, release/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      # npm trusted publishing: no token is stored, the run proves where it came from.
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - run: npm test
+      - name: Decide
+        id: decide
+        run: |
+          set -euo pipefail
+          last=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+          if [ -n "$last" ] && git diff --quiet "$last" HEAD -- src bin package.json README.md LICENSE; then
+            echo "Nothing the package holds changed since $last."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          taken=$( { git tag --list 'v[0-9]*'; npm view quiet-your-agent versions --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const v=JSON.parse(s);console.log([].concat(v).join("\n"))}catch{}})'; } | tr '\n' ' ')
+          version=$(node release/next-version.js package.json $taken)
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          npm version "${{ steps.decide.outputs.version }}" --no-git-tag-version --allow-same-version
+          npm publish --provenance --access public
+      - name: Tag and describe
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          tag="v${{ steps.decide.outputs.version }}"
+          git tag "$tag"
+          git push origin "$tag"
+          gh release create "$tag" --title "$tag" --generate-notes --verify-tag

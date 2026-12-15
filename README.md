@@ -2,22 +2,29 @@
 
 See and turn off what your coding agents do unasked.
 
-In a measured session of three prompts and a pause, Claude Code 2.1.346 sent 9
-model requests with factory settings and 4 after `quiet`. Codex 0.177.4 left 3
-processes running after it was closed, and 0 after `quiet`. In both cases the
-agent still did the task.
+In a measured session of three prompts and a pause, Claude Code 2.1.347 sent 9
+model requests with factory settings, 5 of them unasked (a session title, three
+next-prompt suggestions and a recap). After `quiet` it sent 4 and none unasked.
+Codex 0.177.4 left 3 processes running after it was closed, and 0 after `quiet`.
+In both cases the agent still did the task. Measured on 2026-12-15 on Linux;
+macOS gave the same numbers in CI.
 
 ```
-quiet-your-agent scan    # what runs unasked, what it costs, and whether it is on
-quiet-your-agent quiet   # show every change, ask, then write it
-quiet-your-agent undo    # take back what quiet changed
+npx quiet-your-agent@latest scan
 ```
 
-The package is not published yet. From a checkout, with Node 18 or later:
+That shows what runs unasked, what it costs, which switch turns it off and
+whether it is on. It changes none of your settings. The numbers come from `npm run trial` (see
+Tests). The [report](https://github.com/lowicz/quiet-your-agent/blob/main/docs/addons.md)
+covers what the 316 add-ons in the official Claude Code catalog do unasked.
 
 ```
-node bin/quiet-your-agent.js scan
+npx quiet-your-agent@latest quiet   # show every change, ask, then write it
+npx quiet-your-agent@latest undo    # take back what quiet changed
 ```
+
+Needs Node 18 or later and no other package. The tool never connects to the
+internet; the list of switches ships inside the package.
 
 ## What it covers
 
@@ -29,7 +36,7 @@ node bin/quiet-your-agent.js scan
 - Nine Claude Code add-ons from the official catalog, when they are installed:
   `shopify-ai-toolkit`, `aws-startup-advisor`, `vercel`, `data-agent-kit`,
   `azure`, `datadog`, `build-with-wordpress`, `confidence` and `zilliz`. The
-  [report](docs/addons.md) covers all 316 add-ons in the catalog.
+  [report](https://github.com/lowicz/quiet-your-agent/blob/main/docs/addons.md) covers all 316 add-ons in the catalog.
 
 `scan` says for each one what was measured and what was not. For Claude Code and
 Codex a cost is shown only where a measurement produced one. Of the add-ons, six
@@ -75,6 +82,9 @@ the package.
 
 ## Limits
 
+- Measured on Claude Code 2.1.347 and Codex 0.177.4. Another version is shown as
+  "not measured" until the daily job (below) has checked it; its list of
+  switches may be missing something new.
 - Measured on Linux and macOS. On other systems `scan` reads your settings, and
   `quiet` writes only with `--unmeasured-system`.
 - Windows is supported only inside WSL. Desktop apps and other agents are not
@@ -114,6 +124,11 @@ job.
 
 A proposal merges itself when the quiet agent did the task and does no more
 unasked than before. Anything else stays open for a person.
+
+Every change that reaches the default branch and alters what the package holds,
+the daily job's included, is published to npm as the next patch version and
+tagged (`.github/workflows/release.yml`). `npx quiet-your-agent@latest` therefore
+always carries the newest list.
 
 Switches are not read from the programs' files: Claude Code 2.1.346 shows only
 109 of the 436 variables its documentation describes.

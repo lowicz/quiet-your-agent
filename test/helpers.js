@@ -14,7 +14,7 @@ export function sandbox(t, files = {}) {
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const bin = path.join(home, 'bin');
   fs.mkdirSync(bin);
-  for (const [name, line] of [['claude', '2.1.346 (Claude Code)'], ['codex', 'codex-cli 0.177.4']]) {
+  for (const [name, line] of [['claude', '2.1.347 (Claude Code)'], ['codex', 'codex-cli 0.177.4']]) {
     fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho "${line}"\n`, { mode: 0o755 });
   }
   const env = { HOME: home, PATH: bin };

@@ -179,7 +179,7 @@ test('asked at the prompt, a whole add-on can be refused while the rest is writt
 test('scan names cost, state, switch, version and date, then what is new', async (t) => {
   const box = home(t);
   const first = ok(await box.run(['scan']));
-  assert.match(first, /\[on\] +Next-prompt suggestions\n +cost: 3 model requests.*\n +switch: promptSuggestionEnabled = false\n +measured: 2\.1\.346, 2026-12-14/);
+  assert.match(first, /\[on\] +Next-prompt suggestions\n +cost: 3 model requests.*\n +switch: promptSuggestionEnabled = false\n +measured: 2\.1\.347, 2026-12-14/);
   assert.match(first, /Session title written by a model\n +cost: 1 model request.*\n +switch: none found/);
   assert.match(first, /this is the first one/);
   ok(await box.run(['quiet', '--yes']));
@@ -196,7 +196,7 @@ test('scan names cost, state, switch, version and date, then what is new', async
 test('scan marks a version the list was not measured on', async (t) => {
   const box = home(t);
   box.write('bin/claude', '#!/bin/sh\necho "2.1.350 (Claude Code)"\n');
-  assert.match(ok(await box.run(['scan'])), /not measured: the list was checked on 2\.1\.346, you have 2\.1\.350/);
+  assert.match(ok(await box.run(['scan'])), /not measured: the list was checked on 2\.1\.347, you have 2\.1\.350/);
 });
 
 test('a company setting is reported and not overridden', async (t) => {

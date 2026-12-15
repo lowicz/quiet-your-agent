@@ -8,7 +8,7 @@ import fs from 'node:fs';
 export const DATE = '2026-12-14';
 export const MEASURED_PLATFORMS = ['linux', 'darwin'];
 export const AGENTS = {
-  claude: { name: 'Claude Code', command: 'claude', version: '2.1.346' },
+  claude: { name: 'Claude Code', command: 'claude', version: '2.1.347' },
   codex: { name: 'Codex', command: 'codex', version: '0.177.4' },
 };
 
@@ -74,16 +74,16 @@ const fromWatch = ({ id, agent, title, key, value, source, cost, version, date, 
 
 export const ACTIONS = [
   claude('suggestions', 'Next-prompt suggestions', 'promptSuggestionEnabled', false, {
-    ...measured(`3 model requests ${SESSION}`, '2.1.346'),
+    ...measured(`3 model requests ${SESSION}`, '2.1.347'),
     forcedBy: 'CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION',
   }),
   claude('recap', 'Recap written while you are away', 'awaySummaryEnabled', false, {
-    ...measured(`1 model request ${SESSION}`, '2.1.346'),
+    ...measured(`1 model request ${SESSION}`, '2.1.347'),
     forcedBy: 'CLAUDE_CODE_ENABLE_AWAY_SUMMARY',
     sideEffect: 'no recap when you come back',
   }),
   claude('title', 'Session title written by a model', 'env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE', '1', {
-    ...measured(`1 model request ${SESSION}`, '2.1.346'),
+    ...measured(`1 model request ${SESSION}`, '2.1.347'),
     sideEffect: 'the terminal title and terminal status reports stop updating',
   }),
   claude('agent-summaries', 'Progress summaries for subagents', 'env.CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES', '1'),
@@ -97,7 +97,7 @@ export const ACTIONS = [
   }),
   claude('feedback-drafts', 'Feedback drafts written by Claude', 'feedbackDrafts', 'off'),
   claude('telemetry', 'Usage telemetry', 'env.DISABLE_TELEMETRY', '1', {
-    ...measured(`9 uploads, about 710 KB as sent, ${SESSION}`, '2.1.346'),
+    ...measured(`9 uploads, about 730 KB as sent, ${SESSION}`, '2.1.347'),
     group: 'telemetry',
     presence: true,
     sideEffect: 'also stops feature-flag downloads; features that depend on them, such as Remote Control, can disappear',
@@ -109,7 +109,7 @@ export const ACTIONS = [
   }),
 
   codex('daemon', 'Background server that keeps running after you quit', 'features.daemon_auto_start', {
-    ...measured('3 processes left running and a 475 MB copy of Codex', '0.177.4'),
+    ...measured('3 processes left running and a 480 MB copy of Codex', '0.177.4'),
     sideEffect: 'no shared background server between sessions, and no background updates of its copy',
   }),
   codex('tool-suggest', 'Suggestions to add tools', 'features.tool_suggest'),
@@ -121,7 +121,7 @@ export const ACTIONS = [
   codex('recap', 'Recap when you come back', 'tui.auto_recap'),
   codex('tooltips', 'Tooltips', 'tui.show_tooltips'),
   codex('analytics', 'Usage analytics', 'analytics.enabled', {
-    ...measured(`4 uploads, about 24 KB as sent (compressed), ${SESSION}`, '0.177.4'),
+    ...measured(`4 uploads, about 23 KB as sent (compressed), ${SESSION}`, '0.177.4'),
     group: 'telemetry',
     sideEffect: 'OpenAI no longer receives usage data',
   }),
