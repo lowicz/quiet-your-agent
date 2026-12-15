@@ -4,20 +4,20 @@
 // and after `quiet`, and either records the version as checked or proposes a change.
 //
 //   node watch/watch.js run <claude|codex> [--from V] [--to V] [--from-program P] [--to-program P]
-//                       [--results DIR] [--publish] [--force]
+//                       [--results DIR] [--publish] [--force] [--channel stable]
 //   node watch/watch.js baseline <claude|codex> --to V [--program P] [--results DIR]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ACTIONS } from '../src/catalog.js';
 import { costOf, decide, sentence } from './compare.js';
-import { install, latestVersion } from './measure.js';
+import { channelVersion, install, latestVersion } from './measure.js';
 import { publish, openProposal } from './publish.js';
 import { summary } from './report.js';
-import { LIST, readJson, readState, stateFile, writeJson } from './state.js';
+import { LIST, readJson, readState, stateFile, withChecked, writeJson } from './state.js';
 import { readSources } from './sources.js';
 import { baseline, tryCandidates } from './trial.js';
-import { compareVersions } from './versions.js';
+import { compareVersions, stableToMeasure } from './versions.js';
 
 function options(argv) {
   const out = { _: [] };
@@ -39,6 +39,34 @@ const slug = (id, agent) => id.replace(new RegExp(`^${agent}-`), '');
 async function programFor(agent, version, given, tmp) {
   if (given) return given;
   return install(agent, version, fs.mkdtempSync(path.join(tmp, `${agent}-${version}-`)));
+}
+
+/**
+ * Measures the version of Claude Code's stable channel (people choose it with autoUpdatesChannel)
+ * when the list does not hold it. Only the list of checked versions changes: the record of the
+ * newest version and the switches stay with the latest channel.
+ */
+async function checkStable(agent, opt, tmp) {
+  const state = readState(agent);
+  if (!state) throw new Error(`no record for ${agent}: run "baseline" first`);
+  const to = opt.to ?? channelVersion(agent, 'stable');
+  const checked = readJson(LIST).checked[agent] ?? [];
+  if (!opt.force && !stableToMeasure(to, { recorded: state.version, checked })) return { agent, channel: 'stable', verdict: 'nothing-new', from: state.version, to };
+  const results = path.resolve(opt.results ?? path.join(tmp, 'results'));
+  const program = await programFor(agent, to, opt.toProgram, tmp);
+  const sessions = await baseline({ agent, program, results: path.join(results, 'to'), expected: state.measured });
+  const verdict = decide({ base: state.measured, now: sessions.measured, candidates: { admitted: [], ineffective: [], broke: [], pending: [] } });
+  const lines = [...verdict.diffs.factory.map((d) => `factory: ${sentence(d)}`), ...verdict.diffs.quiet.map((d) => `after quiet: ${sentence(d)}`)];
+  const result = {
+    agent, channel: 'stable', from: state.version, to, date: today(), ...verdict, verdict: 'unchanged', autoMerge: false, base: state.measured, now: sessions.measured,
+    candidates: { admitted: [], ineffective: [], broke: [], pending: [] }, lines, notes: [], noisy: sessions.noisy, switches: [],
+  };
+  if (!opt.dryRun) {
+    const list = readJson(LIST);
+    list.checked[agent] = withChecked(list.checked[agent] ?? [], { version: to, date: result.date, summary: summary(result) });
+    writeJson(LIST, list);
+  }
+  return result;
 }
 
 async function check(agent, opt, tmp) {
@@ -88,7 +116,7 @@ async function check(agent, opt, tmp) {
 /** Writes the list and the record of what was seen. */
 function record(agent, result, seen, now, admitted) {
   const list = readJson(LIST);
-  list.checked[agent] = [...list.checked[agent].filter((c) => c.version !== result.to), { version: result.to, date: result.date, summary: summary(result) }];
+  list.checked[agent] = withChecked(list.checked[agent], { version: result.to, date: result.date, summary: summary(result) });
   for (const { candidate, cost } of admitted) {
     list.switches.push({
       id: slug(candidate.id, agent), agent, title: candidate.title.replace(/\.$/, ''), key: candidate.key, value: candidate.value,
@@ -132,7 +160,9 @@ const cache = process.env.QYA_TRIAL_WORK || path.join(os.homedir(), '.cache');
 fs.mkdirSync(cache, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(cache, 'qya-watch-'));
 try {
-  const result = command === 'run' ? await check(agent, opt, tmp) : await startBaseline(agent, opt, tmp);
+  if (opt.channel && (opt.channel !== 'stable' || agent !== 'claude' || command !== 'run')) throw new Error('--channel stable is only for "run claude"');
+  const run = opt.channel === 'stable' ? checkStable : check;
+  const result = command === 'run' ? await run(agent, opt, tmp) : await startBaseline(agent, opt, tmp);
   const { base, now, candidates, ...short } = result;
   console.log(JSON.stringify({ ...short, candidates: candidates && Object.fromEntries(Object.entries(candidates).map(([k, v]) => [k, v.map?.((x) => x.candidate?.key ?? x.key ?? x)])) }, null, 2));
   if (opt.results) writeJson(path.join(path.resolve(opt.results), 'result.json'), result);

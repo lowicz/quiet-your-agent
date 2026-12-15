@@ -9,13 +9,15 @@ const table = (before, after) => ['| | before | after |', '| --- | --- | --- |',
 
 export function title(result) {
   const name = `${NAMES[result.agent]} ${result.to}`;
+  if (result.channel === 'stable') return `chore(watch): ${name} (stable channel) measured`;
   if (result.verdict === 'unchanged') return `chore(watch): ${name} checked, nothing new`;
   if (result.switches.length) return `feat(list): ${result.switches.map((s) => s.title.toLowerCase().replace(/\.$/, '')).slice(0, 2).join(', ')} on ${name}`.slice(0, 100);
   return `fix(list): ${name} behaves differently, measurement updated`;
 }
 
 /** The line `scan` prints for a version the watch checked. */
-export const summary = (result) => (result.lines.length ? result.lines.join('; ') : `same result as ${result.from}`);
+export const summary = (result) => (result.lines.length ? result.lines.join('; ') : `same result as ${result.from}`)
+  + (result.channel === 'stable' ? ' (stable channel)' : '');
 
 export function body(result) {
   const out = [marker(result.agent, result.to), `${NAMES[result.agent]} ${result.to} was tried against ${result.from} with three prompts and a pause, once with factory settings and once after \`quiet\`. The agents ran offline against a stand-in model server.`];

@@ -83,7 +83,8 @@ the package.
 ## Limits
 
 - Measured on Claude Code 2.1.347 and Codex 0.177.4. Another version is shown as
-  "not measured" until the daily job (below) has checked it; its list of
+  "not measured" until the daily job (below) has checked it, which includes the
+  version of Claude Code's stable channel; its list of
   switches may be missing something new.
 - Measured on Linux and macOS. On other systems `scan` reads your settings, and
   `quiet` writes only with `--unmeasured-system`.
@@ -112,7 +113,8 @@ Code or Codex release it:
    settings and once after `quiet`, offline against a stand-in model server, with
    no real keys;
 3. if nothing is new, adds the version and date to `src/list.json` as checked,
-   which `scan` then shows instead of "not measured";
+   which `scan` then shows instead of "not measured". The version of Claude
+   Code's stable channel is measured the same way when the list does not hold it;
 4. otherwise opens a pull request with the measurement before and after.
 
 A pull request is opened when the measurement of a session changed, the quiet
