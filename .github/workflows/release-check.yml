@@ -1,0 +1,121 @@
+# Checks each published version the way a person gets it: npx from npm, under a
+# scratch home, on each system and Node version the package claims. After a
+# release it checks the version release.yml just published, including its npm
+# provenance. A manual run checks any published version; 1.0.0 was published by
+# hand without provenance, so a manual run expects none unless asked to.
+name: release-check
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version to check
+        type: string
+        default: '1.0.0'
+      provenance:
+        description: Expect npm provenance from the release workflow
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+      provenance: ${{ steps.version.outputs.provenance }}
+      sha: ${{ steps.version.outputs.sha }}
+    env:
+      EVENT: ${{ github.event_name }}
+      INPUT_VERSION: ${{ inputs.version }}
+      INPUT_PROVENANCE: ${{ inputs.provenance }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find the version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
+            echo "provenance=$INPUT_PROVENANCE" >> "$GITHUB_OUTPUT"
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # release.yml tags the commit it published. No tag there means the run published nothing.
+          tag=$(git tag --points-at HEAD --list 'v[0-9]*' | head -n 1)
+          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          if [ -z "$tag" ]; then
+            echo "The release run published nothing; nothing to check."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "provenance=true" >> "$GITHUB_OUTPUT"
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      - name: Wait for npm to list the version
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          for _ in $(seq 1 40); do
+            if npm view "quiet-your-agent@$version" version >/dev/null 2>&1; then exit 0; fi
+            sleep 15
+          done
+          echo "quiet-your-agent@$version is not on npm after ten minutes."
+          exit 1
+      - name: Registry signature and provenance
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PROVENANCE: ${{ steps.version.outputs.provenance }}
+        run: |
+          set -euo pipefail
+          if [ "$PROVENANCE" = true ]; then
+            node release/provenance.js "$VERSION"
+          fi
+          dir=$(mktemp -d "$RUNNER_TEMP/audit-XXXXXX")
+          cd "$dir"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "quiet-your-agent@$VERSION"
+          # Exits non-zero when a signature does not verify.
+          out=$(npm audit signatures)
+          echo "$out"
+          if [ "$PROVENANCE" = true ]; then
+            echo "$out" | grep -q 'verified attestation'
+          fi
+
+  check:
+    needs: resolve
+    if: needs.resolve.outputs.publish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        node: [18, 22, 24, 26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the published version
+        run: release/smoke.sh "$VERSION"
