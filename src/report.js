@@ -1,6 +1,6 @@
 // The scan as data: what `scan --json` prints and `scan --check` judges.
 import fs from 'node:fs';
-import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH, checkedVersions } from './catalog.js';
+import { ADDONS, AGENTS, DATE, addonDate, MEASURED_PLATFORMS, NO_SWITCH, checkedVersions } from './catalog.js';
 import { addonSwitch, inspect } from './inspect.js';
 
 /** Bumped only when a field is removed or changes meaning; adding a field keeps it. */
@@ -76,7 +76,7 @@ export function report(ctx) {
       checkedVersion: addon.version,
       checkedCurrent: version === addon.version || Boolean(sameCommit),
       projectOnly: Boolean(projectOnly),
-      date: DATE,
+      date: addonDate(addon),
       source: addon.source,
       code: addon.code,
       switch: { file: found.files[off.file].path, keys: off.path, value: JSON.parse(off.raw), wholeAddon: Boolean(off.wholeAddon) },

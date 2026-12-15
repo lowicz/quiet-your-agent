@@ -2,8 +2,13 @@
 // on it, and print the keys quiet would write, with nothing written to disk.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { PassThrough, Writable } from 'node:stream';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { tomlDoc } from '../src/toml-doc.js';
+import { ADDONS, commitOf } from '../src/catalog.js';
 import { installAddons, ok, sandbox } from './helpers.js';
 
 const SETTINGS = '{\n  "model": "opus",\n  "env": { "FOO": "1" }\n}\n';
@@ -165,4 +170,26 @@ test('flags are checked per command', async (t) => {
     assert.equal(result.code, 2, args.join(' '));
     assert.match(result.output, /^Unknown option /);
   }
+});
+
+// Intent: scan --json and scan print the same date for an add-on, the one the daily watch measured it on.
+test('scan --json gives an add-on the date the watch recorded for its pinned commit', async (t) => {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'qya-json-date-'));
+  t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
+  fs.cpSync(new URL('../src', import.meta.url), path.join(copy, 'src'), { recursive: true });
+  fs.copyFileSync(new URL('../package.json', import.meta.url), path.join(copy, 'package.json'));
+  const listFile = path.join(copy, 'src/list.json');
+  const list = JSON.parse(fs.readFileSync(listFile, 'utf8'));
+  const vercel = ADDONS.find((a) => a.id === 'vercel');
+  list.addons = { ...list.addons, vercel: { sha: commitOf(vercel), date: '2031-02-03', summary: 'measured by the watch' } };
+  fs.writeFileSync(listFile, JSON.stringify(list));
+  const { main } = await import(pathToFileURL(path.join(copy, 'src/cli.js')));
+  const box = home(t);
+  installAddons(box, ['vercel']);
+  let output = '';
+  const input = new PassThrough();
+  input.end('');
+  const sink = new Writable({ write(chunk, _, done) { output += chunk; done(); } });
+  assert.equal(await main(['scan', '--json'], { env: box.env, platform: 'linux', input, output: sink }), 0);
+  assert.equal(JSON.parse(output).items.find((i) => i.id === 'addon-vercel').date, '2031-02-03');
 });
