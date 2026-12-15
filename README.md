@@ -221,8 +221,8 @@ A pull request is opened when the measurement of a session changed, the quiet
 agent no longer did the task, or a new default-on switch appeared. A new switch is
 tried on top of `quiet`; it joins the list only if it removes something the
 session measured and the agent still does the task. Switches that change nothing
-are recorded as seen. Switches for usage data or updates are never added by the
-job.
+are recorded as seen. Switches for usage data or updates, and Gemini CLI settings
+under `security`, are never added by the job.
 
 The job writes nothing to the default branch itself, which takes changes only
 through pull requests whose tests passed: a version checked with nothing new also
