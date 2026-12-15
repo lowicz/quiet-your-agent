@@ -105,7 +105,9 @@ the package.
   updates, telemetry, error reports and feature flags.
 - The plugin catalog install happens on the first launch of a machine, so the
   switch changes nothing where the catalog is already registered. The pull
-  request badge is measured with a GitHub remote and a signed-in `gh`.
+  request badge is measured with a GitHub remote and a signed-in `gh`. The
+  auto-update request was seen with the native program; Claude Code installed
+  with npm made no such request in the trial.
 - Switches the measured session did not set off are listed without a cost.
 - Of the add-ons, `aws-startup-advisor` and `zilliz` were read, not run. For
   `azure` the hook was run but not the npm package that uploads.

@@ -112,7 +112,7 @@ export const ACTIONS = [
     sideEffect: 'the badge for your open pull request disappears',
   }),
   claude('autoupdate', 'Automatic background updates', 'env.DISABLE_AUTOUPDATER', '1', {
-    ...measured(`1 request to downloads.claude.ai ${SESSION}`, '2.1.347'),
+    ...measured(`1 request to downloads.claude.ai ${SESSION}, with the native program`, '2.1.347'),
     group: 'updates',
     sideEffect: 'Claude Code stops updating itself, so security fixes arrive only when you run "claude update"',
   }),
