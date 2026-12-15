@@ -95,8 +95,13 @@ the package.
 - Switches the measured session did not set off are listed without a cost.
 - Of the add-ons, `aws-startup-advisor` and `zilliz` were read, not run. For
   `azure` the hook was run but not the npm package that uploads.
-- A Codex profile, a command line option or a project's own settings can
-  override what `scan` reports.
+- A command line option or a project's own settings can override what `scan`
+  reports. Codex profiles are read: a profile selected in `config.toml`
+  (Codex up to 0.133) gives the state `scan` shows, and `quiet` writes the key
+  there too. A profile file (`<name>.config.toml`, used with `--profile`) that
+  turns an item back on is named by `scan`, and `quiet` writes the key into it
+  as well; `undo` puts both back. Which profile file a run uses is only known
+  when the run starts, so those items keep the state of `config.toml`.
 - Company settings are read from managed settings files only, not from a macOS
   device management profile or a vendor's admin console.
 - The measurements used a stand-in model server, short sessions and no account.
