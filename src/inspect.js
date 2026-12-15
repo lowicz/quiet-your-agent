@@ -122,7 +122,10 @@ const sets = (rule, value) => value !== undefined && String(value) !== ''
 function actionState(ctx, action, files, managed) {
   const file = files[action.file];
   // Company settings are read from settings files, which this file's switches are not part of.
-  const company = action.file === 'claude' || action.file === 'codex' ? managed[action.agent](action.path) : undefined;
+  const managedFile = action.file === 'claude' || action.file === 'codex' || action.file === 'gemini';
+  const inverse = (value) => (typeof value === 'boolean' ? !value : undefined);
+  const aliasPath = action.alias?.split('.');
+  const company = managedFile ? managed[action.agent](action.path) ?? (aliasPath && inverse(managed[action.agent](aliasPath))) : undefined;
   const inEnv = action.path[0] === 'env';
   const offValue = (value) => {
     if (action.presence) return String(value ?? '') !== '';
@@ -141,7 +144,7 @@ function actionState(ctx, action, files, managed) {
     return offValue(company) ? { state: 'off', note: 'set by your organization' } : { state: 'on', note: 'kept on by your organization' };
   }
   if (file.error) return { state: 'unknown', note: `${path.basename(file.path)} cannot be read` };
-  const own = file.data(action.path);
+  const own = file.data(action.path) ?? (aliasPath && inverse(file.data(aliasPath)));
   if (own !== undefined && offValue(own)) return { state: 'off' };
   // A value in the settings env replaces the shell's, so the shell only counts without one.
   if (inEnv && own === undefined && ctx.env[action.path[1]] !== undefined && offValue(ctx.env[action.path[1]])) {

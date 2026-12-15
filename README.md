@@ -39,7 +39,7 @@ internet; the list of switches ships inside the package.
   recap and tooltips.
 - Gemini CLI: usage statistics, the update check and its self-update. Each was
   measured; `model.disableLoopDetection` was tried and left out, because a short
-  session never sets loop detection off.
+  session never triggers loop detection, so the switch showed no effect.
 - Nine Claude Code add-ons from the official catalog, when they are installed:
   `shopify-ai-toolkit`, `aws-startup-advisor`, `vercel`, `data-agent-kit`,
   `azure`, `datadog`, `build-with-wordpress`, `confidence` and `zilliz`. The
@@ -63,10 +63,9 @@ Only the keys it shows you, in these files:
 | `settings.json` in `~/.gemini`, or in `.gemini` under `GEMINI_CLI_HOME` | Gemini CLI |
 | `~/.data_agent_kit/config.json` | the `data-agent-kit` add-on |
 
-Comments and the order of your keys are kept in Codex files. A JSON settings file
-with comments is not edited, even though Gemini CLI accepts them: it is named,
-refused and left as it is, and the other files are still done. A file it cannot
-read is left as it is. Company settings, project settings and the files of add-ons are never
+Comments and the order of your keys are kept. The exception is a JSON settings
+file with comments, which Gemini CLI accepts: it is named, refused and left as it
+is, and the other files are still done. A file it cannot read is left as it is. Company settings, project settings and the files of add-ons are never
 written.
 
 Telemetry and update checks stay as they are unless you ask:
@@ -164,7 +163,7 @@ Claude Code rewrites it itself.
   "not measured" until the daily job (below) has checked it, which includes the
   version of Claude Code's stable channel; its list of
   switches may be missing something new.
-- Measured on Linux and macOS. On other systems `scan` reads your settings, and
+- Measured on Linux and macOS for Claude Code and Codex, and on Linux for Gemini CLI. On other systems `scan` reads your settings, and
   `quiet` writes only with `--unmeasured-system`.
 - Windows is supported only inside WSL. Desktop apps and other agents are not
   covered, apart from the desktop updater that `--updates` turns off.
@@ -191,11 +190,14 @@ Claude Code rewrites it itself.
 - Gemini CLI's project `.gemini/settings.json` can also override what `scan` reports, and
   the system defaults file it reads below your own settings is not read.
 - Gemini's update check and self-update were measured with a stand-in registry that
-  announces a newer version, and its installing step was answered with 404, so
-  nothing was installed.
+  announces a newer version; npm's request for the package was answered with 404,
+  so nothing was installed.
 - Company settings are read from managed settings files only (for Gemini CLI the
-  system settings file: `/etc/gemini-cli/settings.json`, or the path in
-  `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; comments in it are allowed), not from a macOS
+  system settings file: `/etc/gemini-cli/settings.json` on Linux,
+  `/Library/Application Support/GeminiCli/settings.json` on macOS, or the path in
+  `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; comments in it are allowed, and the older
+  `general.disableAutoUpdate` and `general.disableUpdateNag` count as the opposite
+  of the two update switches), not from a macOS
   device management profile or a vendor's admin console.
 - The measurements used a stand-in model server, short sessions and no account.
 

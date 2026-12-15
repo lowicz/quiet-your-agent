@@ -136,3 +136,36 @@ test('a Gemini CLI settings file that links to the system file is never written'
 test('comments are taken out the way Gemini CLI does, and text inside strings stays', () => {
   assert.deepEqual(JSON.parse(withoutComments('{\n// a\n"u": "http://x", /* b */ "v": "a\\"//c" // d\n}')), { u: 'http://x', v: 'a"//c' });
 });
+
+// Gemini CLI 0.73.0 still honours the older keys as the opposite of the new ones.
+test('the older update keys in the system file count as organization settings', async (t) => {
+  const box = gemini(t, { '.gemini/settings.json': SETTINGS, 'company/settings.json': '{"general": {"disableAutoUpdate": true, "disableUpdateNag": false}}\n' });
+  const extra = { GEMINI_CLI_SYSTEM_SETTINGS_PATH: box.file('company/settings.json') };
+  const scan = ok(await box.run(['scan'], { extra }));
+  assert.match(scan, /\[off\] +Installs a new version of itself \(set by your organization\)/);
+  assert.match(scan, /\[on\] +Update check at startup and the notice about a new version \(kept on by your organization\)/);
+});
+
+test('a link to the system defaults file is never written', async (t) => {
+  const box = gemini(t, { 'company/system-defaults.json': '{}\n' });
+  fs.rmSync(box.file('.gemini'), { recursive: true, force: true });
+  fs.mkdirSync(box.file('.gemini'));
+  fs.symlinkSync(box.file('company/system-defaults.json'), box.file('.gemini/settings.json'));
+  const extra = { GEMINI_CLI_SYSTEM_DEFAULTS_PATH: box.file('company/system-defaults.json') };
+  const { output } = await box.run(['quiet', '--yes', '--telemetry'], { extra });
+  assert.match(output, /it leads to company settings/);
+  assert.equal(box.read('company/system-defaults.json'), '{}\n');
+});
+
+// On macOS a temporary folder is reached through /var, which is a link to /private/var.
+test('a company location given through a link is still recognised', async (t) => {
+  const box = gemini(t, { 'company/settings.json': '{}\n' });
+  fs.symlinkSync(box.file('company'), box.file('via'));
+  fs.rmSync(box.file('.gemini'), { recursive: true, force: true });
+  fs.mkdirSync(box.file('.gemini'));
+  fs.symlinkSync(box.file('company/settings.json'), box.file('.gemini/settings.json'));
+  const extra = { GEMINI_CLI_SYSTEM_SETTINGS_PATH: box.file('via/settings.json') };
+  const { output } = await box.run(['quiet', '--yes', '--telemetry'], { extra });
+  assert.match(output, /it leads to company settings/);
+  assert.equal(box.read('company/settings.json'), '{}\n');
+});

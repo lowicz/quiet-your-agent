@@ -9,10 +9,21 @@ import { printPlan } from './print.js';
 
 const inside = (file, dir) => !path.relative(dir, file).startsWith('..') && !path.isAbsolute(path.relative(dir, file));
 
+// A link resolves to real paths (on macOS /etc and /var sit under /private), so a company
+// location is compared by its real path too.
+const real = (location) => {
+  try {
+    return fs.realpathSync(location);
+  } catch {
+    return location;
+  }
+};
+
 /** Company settings and add-on files are never written, even through a link. */
 function forbidden(ctx, file) {
   const target = realTarget(file);
-  if (inside(target, ctx.managed.claude) || inside(target, ctx.managed.codex) || inside(target, ctx.managed.gemini)) return 'it leads to company settings';
+  const company = [ctx.managed.claude, ctx.managed.codex, ctx.managed.gemini, ctx.managed.geminiDefaults].filter(Boolean);
+  if (company.some((location) => inside(target, location) || inside(target, real(location)))) return 'it leads to company settings';
   const plugins = path.join(ctx.claudeDir, 'plugins');
   if (fs.existsSync(plugins) && inside(target, fs.realpathSync(plugins))) return 'it leads into an add-on folder';
   return null;

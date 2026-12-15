@@ -50,6 +50,9 @@ export function makeContext(env = process.env, platform = process.platform) {
       // Gemini CLI reads one system settings file; this variable moves it.
       gemini: env.GEMINI_CLI_SYSTEM_SETTINGS_PATH
         || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/settings.json' : '/etc/gemini-cli/settings.json'),
+      // Read by Gemini CLI below the user's file; it is never written here either.
+      geminiDefaults: env.GEMINI_CLI_SYSTEM_DEFAULTS_PATH
+        || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/system-defaults.json' : '/etc/gemini-cli/system-defaults.json'),
     },
   };
 }

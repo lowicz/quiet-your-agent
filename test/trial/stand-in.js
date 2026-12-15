@@ -182,8 +182,9 @@ export async function startStandIn(authority, logFile) {
       // Next-prompt suggestions sit behind a flag that the documentation gives as on
       // by default; without this answer the trial never sees them.
       if (route.startsWith('/api/eval/')) return send(res, 200, '{"features":{"tengu_chomp_inflection":{"defaultValue":true,"value":true}}}');
-      // Gemini CLI updates itself when the registry names a newer version; this makes it try, and the
-      // tarball answers 404, so nothing is installed.
+      // Gemini CLI updates itself when the registry names a newer version; this makes it try. npm then
+      // asks for the package under a lowercase name (%2fgemini-cli), which this case-sensitive route
+      // does not match and the 404 below answers, so the install fails before any tarball request.
       if (host === 'registry.npmjs.org' && route === '/@google%2Fgemini-cli') {
         return send(res, 200, JSON.stringify({ name: '@google/gemini-cli', 'dist-tags': { latest: '99.0.0' }, versions: { '99.0.0': { name: '@google/gemini-cli', version: '99.0.0', dist: { tarball: 'https://registry.npmjs.org/@google/gemini-cli/-/gemini-cli-99.0.0.tgz' } } } }));
       }

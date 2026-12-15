@@ -53,6 +53,7 @@ const codex = (id, title, key, extra = {}) => ({
   ...extra,
 });
 
+// `alias` is an older key that Gemini CLI still honours as the opposite of the listed one.
 const gemini = (id, title, key, raw, extra = {}) => ({
   id: `gemini-${id}`,
   agent: 'gemini',
@@ -176,21 +177,23 @@ export const ACTIONS = [
   }),
 
   // Only switches the trial measured on Gemini CLI are listed. model.disableLoopDetection
-  // is left out: a session of 3 prompts and a pause never sets loop detection off, so
-  // its cost was not observed.
+  // is left out: a session of 3 prompts and a pause never triggers loop detection, so
+  // the switch showed no effect and its cost was not observed.
   gemini('usage-statistics', 'Usage statistics sent to Google', 'privacy.usageStatisticsEnabled', 'false', {
-    ...measured(`an upload of about 4 KB to play.googleapis.com at start and, when the session ends cleanly, one of about 80 KB, ${SESSION}`, '0.73.0'),
+    ...measured(`an upload of about 4 KB to play.googleapis.com at start and, in 1 of 5 sessions, another of about 77 KB at the end, ${SESSION}`, '0.73.0'),
     date: '2026-12-15',
     group: 'telemetry',
     sideEffect: 'Google no longer receives usage statistics',
   }),
   gemini('update-check', 'Update check at startup and the notice about a new version', 'general.enableAutoUpdateNotification', 'false', {
+    alias: 'general.disableUpdateNag',
     ...measured(`1 request to registry.npmjs.org ${SESSION}`, '0.73.0'),
     date: '2026-12-15',
     group: 'updates',
     sideEffect: 'you are not told about new versions, including security fixes, and Gemini CLI stops updating itself',
   }),
   gemini('auto-update', 'Installs a new version of itself', 'general.enableAutoUpdate', 'false', {
+    alias: 'general.disableAutoUpdate',
     ...measured(`3 more requests to registry.npmjs.org when a newer version exists, then it installs it, ${SESSION}`, '0.73.0'),
     date: '2026-12-15',
     group: 'updates',

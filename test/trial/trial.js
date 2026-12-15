@@ -43,7 +43,7 @@ const PROGRAMS = { claude: CLAUDE, codex: CODEX, gemini: GEMINI };
 // What Gemini CLI does unasked, as `yes` or `no` per session: send usage statistics to
 // play.googleapis.com, ask the npm registry for its own newest version (the update check),
 // and make the further registry requests of its attempt to install it (the stand-in announces
-// a newer version, so the attempt starts; the download answers 404). Quiet alone leaves all
+// a newer version, so the attempt starts; npm's own request for the package answers 404, so nothing is installed). Quiet alone leaves all
 // three, as both groups are opt-in. Each candidate is tried on top of quiet; the loop detection
 // switch removes nothing in a session this short, which is why the list does not carry it.
 const ON = { uploads: 'yes', check: 'yes', install: 'yes' };
@@ -92,6 +92,7 @@ async function main() {
         const outcome = await measureSession({ agent: 'gemini', program: GEMINI, results, work, authority, name: `gemini-${spec.name.replace('+', '-plus-')}`, quiet: spec.quiet, flags: spec.flags, extra });
         const contacted = (found) => (found ? 'yes' : 'no');
         const registry = outcome.endpoints.filter((e) => e.startsWith('GET registry.npmjs.org/'));
+        // Gemini CLI asks for %2F (capital F); npm's install attempt asks for %2f. Only that case tells them apart.
         const own = (e) => e.endsWith('/@google%2Fgemini-cli');
         check(`gemini ${spec.name}: uploads to play.googleapis.com`, spec.uploads, contacted(outcome.endpoints.some((e) => e.startsWith('POST play.googleapis.com/'))));
         check(`gemini ${spec.name}: update check at the registry`, spec.check, contacted(registry.some(own)));
