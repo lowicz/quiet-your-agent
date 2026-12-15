@@ -65,13 +65,13 @@ export function decide({ base, now, candidates }) {
   if (candidates.broke.length) reasons.push('a new switch stops the agent doing the task');
   if (candidates.pending.length) reasons.push('a new switch for usage data or updates needs a person');
   const worse = diffs.quiet.some((d) => d.more);
-  // A change enters by itself only when the quiet agent did the task and does not do more unasked than before.
-  const autoMerge = now.quiet.file === 'ok' && !worse && !candidates.broke.length && !candidates.pending.length;
+  // A proposal is routine, needing only a merge, when the quiet agent did the task and does not do more unasked than before.
+  const routine = now.quiet.file === 'ok' && !worse && !candidates.broke.length && !candidates.pending.length;
   return {
     verdict: reasons.length ? 'proposal' : 'unchanged',
     reasons,
     diffs,
-    autoMerge: reasons.length > 0 && autoMerge,
+    routine: reasons.length > 0 && routine,
     quietWorse: worse,
   };
 }

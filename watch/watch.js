@@ -52,13 +52,17 @@ async function checkStable(agent, opt, tmp) {
   const to = opt.to ?? channelVersion(agent, 'stable');
   const checked = readJson(LIST).checked[agent] ?? [];
   if (!opt.force && !stableToMeasure(to, { recorded: state.version, checked })) return { agent, channel: 'stable', verdict: 'nothing-new', from: state.version, to };
+  if (opt.publish) {
+    const open = openProposal(agent, 'stable');
+    if (open?.version === to) return { agent, channel: 'stable', verdict: 'already-proposed', from: state.version, to, number: open.number };
+  }
   const results = path.resolve(opt.results ?? path.join(tmp, 'results'));
   const program = await programFor(agent, to, opt.toProgram, tmp);
   const sessions = await baseline({ agent, program, results: path.join(results, 'to'), expected: state.measured });
   const verdict = decide({ base: state.measured, now: sessions.measured, candidates: { admitted: [], ineffective: [], broke: [], pending: [] } });
   const lines = [...verdict.diffs.factory.map((d) => `factory: ${sentence(d)}`), ...verdict.diffs.quiet.map((d) => `after quiet: ${sentence(d)}`)];
   const result = {
-    agent, channel: 'stable', from: state.version, to, date: today(), ...verdict, verdict: 'unchanged', autoMerge: false, base: state.measured, now: sessions.measured,
+    agent, channel: 'stable', from: state.version, to, date: today(), ...verdict, verdict: 'unchanged', routine: false, base: state.measured, now: sessions.measured,
     candidates: { admitted: [], ineffective: [], broke: [], pending: [] }, lines, notes: [], noisy: sessions.noisy, switches: [],
   };
   if (!opt.dryRun) {

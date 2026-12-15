@@ -1,5 +1,6 @@
 # Keeps the list of switches current: every day, tries each new Claude Code and
-# Codex version and either records it as checked or proposes a change to the list.
+# Codex version and opens a pull request that either records it as checked or
+# proposes a change to the list. A person merges it; the job never writes to main.
 name: watch
 on:
   schedule:
@@ -35,6 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
+      # Pushes the watch/<agent> branch, opens its pull request and starts that pull request's checks.
       contents: write
       pull-requests: write
       actions: write
@@ -52,8 +54,6 @@ jobs:
           # Ubuntu 24.04 blocks the unprivileged namespace the trial cuts the network with.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm test
-      - name: Remember where the default branch stands
-        run: echo "START=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Check each agent
         env:
           AGENT: ${{ inputs.agent || 'both' }}
@@ -78,14 +78,6 @@ jobs:
               fi
             fi
           done
-      # A merge made with the workflow token starts no workflow, so ask for the release.
-      - name: Release what merged
-        if: github.event_name == 'schedule' || inputs.dry_run == false
-        run: |
-          git fetch -q origin "${GITHUB_REF_NAME}"
-          if [ "$(git rev-parse "origin/${GITHUB_REF_NAME}")" != "$START" ]; then
-            gh workflow run release.yml --ref "${GITHUB_REF_NAME}"
-          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
