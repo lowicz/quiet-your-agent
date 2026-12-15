@@ -59,7 +59,7 @@ export function scan(ctx, out) {
     for (const { action, state, note } of found.actions.filter((a) => a.action.agent === agent.id)) {
       out(`  ${mark(state)} ${action.title}${note ? ` (${note})` : ''}`);
       out(`            cost: ${action.cost}`);
-      out(`            switch: ${show(action.path, action.raw)}${GROUP_NOTE[action.group] ?? ''}`);
+      out(`            switch: ${show(action.path, action.raw)}${action.file === 'claudeGlobal' ? ' in .claude.json' : ''}${GROUP_NOTE[action.group] ?? ''}`);
       out(action.measured
         ? `            measured: ${action.measured.version}, ${action.date ?? DATE}`
         : `            listed for: ${measured}, ${DATE} (cost not measured)`);

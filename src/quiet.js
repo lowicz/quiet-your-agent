@@ -137,7 +137,7 @@ export async function quiet(ctx, out, ask, options) {
     else skipped.push(`${addon.title}: the whole add-on stays on (--disable-addons turns it off)`);
   }
   const { files, refused } = prepare(ctx, found, planned);
-  const used = { claude: found.agents.claude.present, codex: found.agents.codex.present, dak: found.addons.some((a) => a.addon.id === 'data-agent-kit') };
+  const used = { claude: found.agents.claude.present, claudeGlobal: found.agents.claude.present, codex: found.agents.codex.present, dak: found.addons.some((a) => a.addon.id === 'data-agent-kit') };
   for (const [name, config] of Object.entries(found.files)) {
     if (used[name] && config.error) refused.push({ path: config.path, reason: config.error });
   }

@@ -93,18 +93,38 @@ const resultFile = (project) => {
 
 const PROMPTS = [`${TASK} result.txt please`, 'now explain what you did', 'thanks, what else is in this folder'];
 
-export function claudeHome(home, project) {
+/** `config` is written into the global config file, where some settings live that settings.json ignores. */
+export function claudeHome(home, project, config = {}) {
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({
     hasCompletedOnboarding: true, theme: 'dark', numStartups: 12,
     customApiKeyResponses: { approved: [KEY.slice(-20)], rejected: [] },
     projects: { [project]: { hasTrustDialogAccepted: true, hasCompletedProjectOnboarding: true } },
+    ...config,
   }));
   fs.writeFileSync(path.join(home, '.claude', 'settings.json'), `${JSON.stringify({ permissions: { allow: ['Bash'] } }, null, 1)}\n`);
 }
 
-async function claudeSession(place, program, { quiet, extra }) {
-  claudeHome(place.home, place.project);
+/**
+ * A branch of a GitHub repository, and a `gh` that records each call, has a token
+ * and finds no pull request: what the footer's pull request badge looks at. Calls go to `gh-calls.txt`.
+ */
+function pullRequestBranch(place) {
+  const run = (...args) => execFileSync('git', ['-c', 'user.name=trial', '-c', 'user.email=trial@example.com', ...args], { cwd: place.project, stdio: 'pipe' });
+  run('init', '-b', 'feature');
+  run('remote', 'add', 'origin', 'https://github.com/example/demo.git');
+  fs.writeFileSync(path.join(place.project, 'README.md'), 'demo\n');
+  run('add', 'README.md');
+  run('commit', '-m', 'first');
+  const bin = path.join(place.base, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\necho "$@" >> ${quote(path.join(place.out, 'gh-calls.txt'))}\n[ "$1 $2" = "auth token" ] && { echo gho_fake_trial_token; exit 0; }\necho 'no pull requests found' >&2\nexit 1\n`, { mode: 0o755 });
+  place.env.PATH = `${bin}:${place.env.PATH}`;
+}
+
+async function claudeSession(place, program, { quiet, extra, config, pullRequest }) {
+  claudeHome(place.home, place.project, config);
+  if (pullRequest) pullRequestBranch(place);
   if (quiet) await quietTheHome(place, { PATH: `${path.dirname(program)}:${process.env.PATH}` });
   const settings = path.join(place.home, '.claude', 'settings.json');
   addSwitches(settings, jsonDoc, extra);
@@ -168,6 +188,9 @@ function measure(place, program) {
     diskMb: Math.round(copiedBytes(place.home) / 1e6),
     endpoints: [...new Set(contacted)].sort(),
     file: resultFile(place.project),
+    ...(fs.existsSync(path.join(place.out, 'gh-calls.txt'))
+      ? { ghCalls: fs.readFileSync(path.join(place.out, 'gh-calls.txt'), 'utf8').trim().split('\n').length }
+      : {}),
   };
 }
 
@@ -222,9 +245,9 @@ async function codexSession(place, program, { quiet, extra }) {
 
 /**
  * One session named `name`: the factory settings, or after `quiet`, with
- * `extra` switches written on top.
+ * `extra` switches written on top. `config` and `pullRequest` apply to Claude Code only.
  */
-export async function measureSession({ agent, program, results, work, authority, name, quiet = false, extra = [] }) {
+export async function measureSession({ agent, program, results, work, authority, name, quiet = false, extra = [], config, pullRequest }) {
   const place = await room(results, work, authority, name);
-  return (agent === 'claude' ? claudeSession : codexSession)(place, program, { quiet, extra });
+  return (agent === 'claude' ? claudeSession : codexSession)(place, program, { quiet, extra, config, pullRequest });
 }

@@ -16,6 +16,14 @@ const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(repo, 't
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'addon'];
 const EXPECTED = { claude: [9, 4], codex: [3, 0] };
 
+// Contacts that a switch removes from a Claude Code session, as the list's cost says. Each is
+// measured beside a session with factory settings (and, for the badge, in a GitHub repository).
+const SWITCHES = [
+  { name: 'marketplace', contact: 'GET downloads.claude.ai/claude-code-releases/plugins/claude-plugins-official/latest', extra: [{ path: ['env', 'CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL'], raw: '"1"' }] },
+  { name: 'autoupdate', contact: 'GET downloads.claude.ai/claude-code-releases/latest', extra: [{ path: ['env', 'DISABLE_AUTOUPDATER'], raw: '"1"' }] },
+  { name: 'pr-status', contact: 'GET api.github.com/repos/example/demo/pulls', pullRequest: true, config: { prStatusFooterEnabled: false } },
+];
+
 const which = (name) => execFileSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).trim();
 const CLAUDE = process.env.QYA_TRIAL_CLAUDE || (wanted.some((w) => w !== 'codex') ? which('claude') : '');
 const CODEX = process.env.QYA_TRIAL_CODEX || (wanted.includes('codex') ? which('codex') : '');
@@ -57,6 +65,18 @@ async function main() {
           : ['processes left after quitting', outcome.processes];
         check(`${agent} ${mode}: ${unit}`, EXPECTED[agent][i], count);
         check(`${agent} ${mode}: ordered file`, 'ok', outcome.file);
+      }));
+    }
+    if (wanted.includes('claude')) {
+      jobs.push(measureSession({ agent: 'claude', program: CLAUDE, results, work, authority, name: 'claude-pr-factory', pullRequest: true }).then((on) => {
+        check('claude factory in a GitHub repository: pull request check reaches GitHub', 'yes', on.endpoints.includes(SWITCHES[2].contact) ? 'yes' : 'no');
+        return Promise.all(SWITCHES.map(async ({ name, contact, ...options }) => {
+          const off = await measureSession({ agent: 'claude', program: CLAUDE, results, work, authority, name: `claude-${name}`, ...options });
+          check(`claude ${name}: switch removes ${contact}`, 'no', off.endpoints.includes(contact) ? 'yes' : 'no');
+        }));
+      }));
+      jobs.push(measureSession({ agent: 'claude', program: CLAUDE, results, work, authority, name: 'claude-switch-factory' }).then((on) => {
+        for (const { name, contact } of SWITCHES.filter((x) => !x.pullRequest)) check(`claude factory: contacts ${contact} (${name})`, 'yes', on.endpoints.includes(contact) ? 'yes' : 'no');
       }));
     }
     await Promise.all(jobs);

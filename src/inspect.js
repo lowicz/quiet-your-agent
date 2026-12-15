@@ -51,6 +51,7 @@ function readManaged(ctx) {
 const TABLES = {
   claude: ['env', 'enabledPlugins'],
   codex: [...new Set(ACTIONS.filter((a) => a.agent === 'codex' && a.path.length > 1).map((a) => a.path[0]))],
+  claudeGlobal: [],
   dak: [],
 };
 
@@ -76,7 +77,8 @@ function readFiles(ctx) {
 
 function actionState(ctx, action, files, managed) {
   const file = files[action.file];
-  const company = managed[action.agent](action.path);
+  // Company settings are read from settings files, which this file's switches are not part of.
+  const company = action.file === 'claude' || action.file === 'codex' ? managed[action.agent](action.path) : undefined;
   const inEnv = action.path[0] === 'env';
   const offValue = (value) => {
     if (action.presence) return String(value ?? '') !== '';
