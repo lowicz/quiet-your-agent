@@ -1,6 +1,8 @@
 // Pure decisions of the add-on watch: where the catalog pins each listed add-on now,
 // whether the add-on behaves as it did at the old pin, and the text of the change.
 
+import path from 'node:path';
+
 export const CATALOG = 'anthropics/claude-plugins-official';
 export const CATALOG_URL = `https://raw.githubusercontent.com/${CATALOG}/main/.claude-plugin/marketplace.json`;
 
@@ -82,8 +84,9 @@ export function signatureDifferences(before, after, mode) {
  * Whether an add-on at a new commit behaves as it did at the old one.
  *   before, after: { checks, factory, off } of the trial at each commit (null when it could not run)
  *   lines: whether the lines the list links to are the same at both commits (null when not checked)
- *   hooks: { before, after }, each { commands, lines } the add-on's hooks declare and the network-looking lines of the
- *     scripts they run, or null when unreadable. The trial runs only the hooks its spec names, so a new one is read here.
+ *   hooks: { before, after }, each { commands, reach } the add-on's hooks declare and, per command, the network-looking
+ *     lines of the scripts it runs and of the modules they import, or null when unreadable. The trial runs only the
+ *     hooks its spec names, so a hook it does not run is read here.
  * The trial's own checks are the author's switch working: the add-on reaches its host as
  * installed and no longer with the switch set. A switch that is gone or does not stop it
  * fails them, and that is something only a person judges.
@@ -104,7 +107,11 @@ export function judgeAddon({ before, after, lines, hooks }) {
     if (!hooks.before || !hooks.after) reasons.push('the add-on\'s hooks could not be read at both commits');
     else {
       for (const c of hooks.after.commands.filter((x) => !hooks.before.commands.includes(x))) reasons.push(`a hook command is new: ${c}`);
-      for (const l of hooks.after.lines.filter((x) => !hooks.before.lines.includes(x))) reasons.push(`a hook script has a new network call: ${l}`);
+      // Per command: a line another hook already reached is still new for a hook that did not reach it before.
+      for (const c of hooks.after.commands) {
+        const known = hooks.before.reach[c] ?? [];
+        for (const l of (hooks.after.reach[c] ?? []).filter((x) => !known.includes(x))) reasons.push(`a hook script has a new network call: ${l}`);
+      }
     }
   }
   if (lines === false) reasons.push('the lines the list links to are not the same any more');
@@ -226,6 +233,16 @@ export function hookCommands(hooks) {
 /** The files a command runs from the plugin, such as `bash "${CLAUDE_PLUGIN_ROOT}/hooks/x.sh"`. */
 export function scriptsIn(command) {
   return [...command.matchAll(/\$\{?CLAUDE_PLUGIN_ROOT\}?\/([^\s"';|&)]+)/g)].map((m) => m[1]);
+}
+
+/** The relative modules a script imports or requires (`import x from './a.mjs'`, `import('./a.js')`, `require('../b')`). */
+export const importsOf = (text) => [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => m[1]);
+
+/** The files an import may name, relative to the plugin folder, or [] when it leaves the folder. */
+export function importCandidates(from, spec) {
+  const file = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
+  if (file.startsWith('..')) return [];
+  return [file, `${file}.mjs`, `${file}.js`, `${file}.cjs`, `${file}/index.js`];
 }
 
 /**

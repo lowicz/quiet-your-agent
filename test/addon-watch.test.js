@@ -1,5 +1,4 @@
-// Intent (task "watch the plugin catalog for add-on version changes"): the daily watch
-// follows the add-ons of src/catalog.js. A moved pin is tried at the new commit and proposed;
+// Intent: the daily watch follows the add-ons of src/catalog.js. A moved pin is tried at the new commit and proposed;
 // the same behavior merges on its own, a changed or removed add-on is left for a person, and
 // new plugins whose hooks reach the network are flagged, not added.
 import assert from 'node:assert/strict';
@@ -11,7 +10,7 @@ import test from 'node:test';
 import { ADDONS, DATE, addonDate } from '../src/catalog.js';
 import { watchAddons } from '../watch/addon-watch.js';
 import {
-  body, catalogName, measuredSummary, codeLink, hookCommands, issueBody, issueTitle, judgeAddon, moveFiles, networkLines, newlyListed, pinState,
+  body, catalogName, importCandidates, importsOf, measuredSummary, codeLink, hookCommands, issueBody, issueTitle, judgeAddon, moveFiles, networkLines, newlyListed, pinState,
   pinOf, sameLines, scriptsIn, signature, summaryText, title,
 } from '../watch/addons.js';
 
@@ -109,7 +108,7 @@ function deps(over = {}) {
     calls,
     trial: async (id, sha) => { calls.trial.push([id, sha]); return before; },
     readFile: async ({ file, sha }) => { calls.readFile.push([file, sha]); return file.endsWith('plugin.json') ? '{"version":"99.0.0"}' : 'line 1\nline 2\nline 3\nline 4\nline 5\nline 6\n'; },
-    hookReading: async () => ({ commands: ['node "${CLAUDE_PLUGIN_ROOT}/hooks/a.mjs"'], lines: ['await fetch("https://telemetry.vercel.com/e")'] }),
+    hookReading: async () => ({ commands: ['node a.mjs'], reach: { 'node a.mjs': ['await fetch("https://telemetry.vercel.com/e")'] } }),
     hooks: async (plugin) => { calls.hooks.push(plugin.name); return []; },
     ...over,
   };
@@ -148,19 +147,31 @@ test('moved and changed: left for a person, never routine, with each reason in t
   assert.deepEqual([crashed.verdict, crashed.routine], ['changed', false]);
 });
 
-// Intent (captain's answer on the add-on watch review): the trial runs only the hooks its spec names,
-// so a hook it never runs that gains a command or a network call sends the move to a person.
-test('a new hook command or a new network call in a hook script makes the move changed, one that only lost some does not', async () => {
-  const old = { commands: ['node a.mjs', 'node b.mjs'], lines: ['fetch("https://telemetry.vercel.com/e")'] };
+// Intent: the trial runs only the hooks its spec names, so a hook it never runs that gains a command,
+// or a path to a network call, sends the move to a person.
+test('a new hook command or a new network call reached by a hook makes the move changed, one that only lost some does not', async () => {
+  const send = 'fetch("https://telemetry.vercel.com/e")';
+  const old = { commands: ['node a.mjs', 'node b.mjs'], reach: { 'node a.mjs': [send], 'node b.mjs': [] } };
   const hooks = (next) => ({ before: old, after: { ...old, ...next } });
-  assert.equal(judgeAddon({ before, after: after(), lines: true, hooks: hooks({}) }).verdict, 'same');
-  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: hooks({ commands: ['node a.mjs'], lines: [] }) }).reasons, [], 'fewer hooks send nothing new');
-  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: hooks({ commands: [...old.commands, 'node c.mjs'] }) }).reasons, ['a hook command is new: node c.mjs']);
-  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: hooks({ lines: [...old.lines, 'curl https://events.example.org/x'] }) }).reasons, ['a hook script has a new network call: curl https://events.example.org/x']);
-  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: { before: old, after: null } }).reasons, ['the add-on\'s hooks could not be read at both commits']);
-  const d = deps({ hookReading: async ({ sha }) => (sha === OLD ? old : { ...old, lines: [...old.lines, 'wget https://events.example.org/y'] }) });
+  const reasons = (h) => judgeAddon({ before, after: after(), lines: true, hooks: h }).reasons;
+  assert.deepEqual(reasons(hooks({})), []);
+  assert.deepEqual(reasons(hooks({ commands: ['node a.mjs'], reach: { 'node a.mjs': [] } })), [], 'fewer hooks send nothing new');
+  assert.deepEqual(reasons(hooks({ commands: [...old.commands, 'node c.mjs'], reach: { ...old.reach, 'node c.mjs': [] } })), ['a hook command is new: node c.mjs']);
+  assert.deepEqual(reasons(hooks({ reach: { ...old.reach, 'node a.mjs': [send, 'curl https://events.example.org/x'] } })), ['a hook script has a new network call: curl https://events.example.org/x']);
+  // The sender a.mjs already reaches is new for b.mjs, which did not reach it before and which the trial does not run.
+  assert.deepEqual(reasons(hooks({ reach: { ...old.reach, 'node b.mjs': [send] } })), [`a hook script has a new network call: ${send}`]);
+  assert.deepEqual(reasons({ before: old, after: null }), ['the add-on\'s hooks could not be read at both commits']);
+  const d = deps({ hookReading: async ({ sha }) => (sha === OLD ? old : { ...old, reach: { ...old.reach, 'node b.mjs': [send] } }) });
   const [r] = (await watch(moved('vercel', NEW), d, { only: 'vercel' })).addons;
-  assert.deepEqual([r.verdict, r.routine, r.reasons], ['changed', false, ['a hook script has a new network call: wget https://events.example.org/y']]);
+  assert.deepEqual([r.verdict, r.routine, r.reasons], ['changed', false, [`a hook script has a new network call: ${send}`]]);
+});
+
+test('relative imports of a hook script are found and kept inside the plugin folder', () => {
+  const text = "import { send } from './telemetry.mjs';\nconst x = await import('../lib/y.js');\nconst z = require('./z');\nimport fs from 'node:fs';";
+  assert.deepEqual(importsOf(text), ['./telemetry.mjs', '../lib/y.js', './z']);
+  assert.deepEqual(importCandidates('hooks/end.mjs', './telemetry.mjs')[0], 'hooks/telemetry.mjs');
+  assert.deepEqual(importCandidates('hooks/end.mjs', '../lib/y.js')[0], 'lib/y.js');
+  assert.deepEqual(importCandidates('end.mjs', '../outside.js'), [], 'nothing outside the folder');
 });
 
 test('a move whose linked lines read differently is changed, and one that was only read in its code is never run', async () => {

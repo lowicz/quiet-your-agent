@@ -15,7 +15,7 @@ import { ADDONS } from '../src/catalog.js';
 import { SPECS } from '../test/trial/addon-specs.js';
 import { fetchPinned, readFileAt } from '../test/trial/fetch.js';
 import {
-  CATALOG_URL, codeLink, hookCommands, judgeAddon, measuredSummary, moveFiles, networkLines, newlyListed, pinOf, pinState, sameLines,
+  CATALOG_URL, codeLink, hookCommands, importCandidates, importsOf, judgeAddon, measuredSummary, moveFiles, networkLines, newlyListed, pinOf, pinState, sameLines,
   scriptsIn, sourceOf, summaryText,
 } from './addons.js';
 import { openAddonProposal, publishAddon, reportMissing } from './publish.js';
@@ -31,7 +31,7 @@ const MOST_FLAGGED_READS = 40;
  * Decides what to do about every listed add-on. All outside reads come in through `deps`:
  *   trial(id, sha): { checks, factory, off } or null    readFile({ repo, sha, file }): text or null
  *   hooks(plugin): lines of its hooks that look like network calls
- *   hookReading({ repo, sha, path }): { commands, lines } of the add-on's hooks at a commit, or null
+ *   hookReading({ repo, sha, path }): { commands, reach } of the add-on's hooks at a commit, or null
  */
 export async function watchAddons({ catalog, reviewed, deps, only, addons = ADDONS }) {
   const out = [];
@@ -113,12 +113,31 @@ function realDeps(tmp, results) {
       const declared = typeof manifest?.hooks === 'string' ? [json(manifest.hooks)] : [manifest?.hooks];
       const hooks = [...declared, json('hooks/hooks.json'), json('.claude-plugin/hooks.json'), json('hooks.json')].filter(Boolean);
       const commands = [...new Set(hooks.flatMap(hookCommands))];
-      const lines = commands.flatMap((c) => [...networkLines(c), ...scriptsIn(c).flatMap((s) => networkLines(read(s) ?? ''))]);
-      return { commands, lines: [...new Set(lines)] };
+      // The script a hook runs often imports the module that sends: follow relative imports inside the plugin folder.
+      const reachOf = (command) => {
+        const seen = new Set();
+        const lines = networkLines(command);
+        const queue = scriptsIn(command);
+        while (queue.length && seen.size < 50) {
+          const file = queue.shift();
+          if (seen.has(file)) continue;
+          seen.add(file);
+          const text = read(file);
+          if (text == null) continue;
+          lines.push(...networkLines(text));
+          for (const spec of importsOf(text)) {
+            const found = importCandidates(file, spec).find((f) => read(f) != null);
+            if (found) queue.push(found);
+          }
+        }
+        return [...new Set(lines)];
+      };
+      return { commands, reach: Object.fromEntries(commands.map((c) => [c, reachOf(c)])) };
     },
     hooks(plugin) {
       const source = sourceOf(plugin);
-      return this.hookReading({ repo: source.repo, sha: source.sha, path: source.path })?.lines ?? [];
+      const reading = this.hookReading({ repo: source.repo, sha: source.sha, path: source.path });
+      return [...new Set(Object.values(reading?.reach ?? {}).flat())];
     },
   };
 }

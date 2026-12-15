@@ -247,7 +247,10 @@ listed add-on the job compares the catalog's commit with the list's:
   without it a person merges).
 - **Changed behavior:** a new endpoint, a switch that no longer stops the
   sending, an add-on that sends with the switch on, a hook the trial cannot run
-  any more, or an add-on that was only read in its code and never run. The
+  any more, a hook that gained a command or reaches a network call it did not
+  reach before (also in hooks the trial does not run, following the modules
+  they import), hooks that could not be read at both commits, or an add-on that
+  was only read in its code and never run. The
   pull request is opened without auto-merge, with the reasons, for a person.
 - **Removed, or listed from another repository or folder:** no pull request; the
   job opens one issue per add-on.
