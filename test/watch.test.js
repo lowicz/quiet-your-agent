@@ -190,11 +190,15 @@ test('the pull request and commit say what changed in plain words', () => {
   assert.match(checked, /<!-- watch:codex:0\.163\.0 -->/, 'the next run finds the open pull request and does not measure this version again');
   assert.match(checked, /Merging this records the version as checked/);
   assert.doesNotMatch(checked, /Why this is open/);
+  const stable = body({ ...result, agent: 'claude', channel: 'stable', from: '2.1.347', to: '2.1.345', verdict: 'unchanged' });
+  assert.match(stable, /the version of Claude Code's stable channel/);
+  assert.doesNotMatch(stable, /Nothing measured changed/, 'a stable version can differ from the recorded one');
 });
 
 // Intent: main takes changes only through a pull request whose test checks passed, so the
 // watch never pushes there or merges. GitHub starts no pull_request workflow for a pull
 // request made with the workflow token, so the watch starts test.yml, which main requires.
+// The same run checks Claude Code's latest and stable versions; neither replaces the other.
 test('publishing: every result is a pull request from the agent branch with its checks started, never a push to main or a merge', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qya-publish-'));
   try {
@@ -202,12 +206,11 @@ test('publishing: every result is a pull request from the agent branch with its 
     const work = path.join(root, 'work');
     const bin = path.join(root, 'bin');
     const log = path.join(root, 'gh.log');
-    const open = path.join(root, 'pr-open');
     const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x' };
     const sh = (cwd, ...args) => execFileSync(args[0], args.slice(1), { cwd, encoding: 'utf8', env }).trim();
     fs.mkdirSync(bin);
     // Stands in for the GitHub CLI: records each call up to its body, a started workflow with the
-    // commit its branch holds on the remote, and says a pull request exists once one was created.
+    // commit its branch holds on the remote, and says a branch has a pull request once one was created.
     fs.writeFileSync(path.join(bin, 'gh'), [
       '#!/bin/sh',
       'line=""',
@@ -215,8 +218,8 @@ test('publishing: every result is a pull request from the agent branch with its 
       `[ "$1 $2" = "workflow run" ] && line="$line $(git ls-remote origin "refs/heads/$5" | cut -f1)"`,
       `echo "\${line# }" >> ${log}`,
       `case "$1 $2" in`,
-      `"pr create") touch ${open};;`,
-      `"pr list") if [ -e ${open} ]; then echo '[{"number":7,"body":"<!-- watch:codex:0.163.0 -->"}]'; else echo '[]'; fi;;`,
+      `"pr create") touch "${root}/open-$(echo "$4" | tr / _)";;`,
+      `"pr list") if [ -e "${root}/open-$(echo "$4" | tr / _)" ]; then echo '[{"number":7,"body":"<!-- watch:codex:0.163.0 -->"}]'; else echo '[]'; fi;;`,
       'esac',
       '',
     ].join('\n'), { mode: 0o755 });
@@ -245,8 +248,9 @@ test('publishing: every result is a pull request from the agent branch with its 
       const out = execFileSync(process.execPath, ['--input-type=module', '-e', `import { publish } from ${JSON.stringify(new URL('../watch/publish.js', import.meta.url).href)}; import fs from 'node:fs'; console.log(JSON.stringify(publish(JSON.parse(fs.readFileSync(${JSON.stringify(path.join(root, 'result.json'))}, 'utf8')))));`],
         { cwd: work, encoding: 'utf8', env });
       const calls = fs.readFileSync(log, 'utf8').split('\n').map((l) => l.trimEnd()).filter(Boolean);
-      const head = sh(root, 'git', '--git-dir', remote, 'rev-parse', 'watch/codex');
-      return { published: JSON.parse(out).published, calls, head, subject: sh(root, 'git', '--git-dir', remote, 'log', '-1', '--format=%s', 'watch/codex') };
+      const branch = `watch/${result.agent}${result.channel ? `-${result.channel}` : ''}`;
+      const head = sh(root, 'git', '--git-dir', remote, 'rev-parse', branch);
+      return { published: JSON.parse(out).published, calls, head, subject: sh(root, 'git', '--git-dir', remote, 'log', '-1', '--format=%s', branch) };
     };
 
     const checked = publishAs(1, { verdict: 'unchanged' });
@@ -263,10 +267,19 @@ test('publishing: every result is a pull request from the agent branch with its 
     assert.ok(!routine.calls.some((c) => c.startsWith('pr create')), 'the open pull request is updated, not a second one opened');
     assert.ok(routine.calls.includes(`workflow run test.yml --ref watch/codex ${routine.head}`), 'the tests run again on the new commit');
 
-    for (const { calls } of [checked, routine]) {
+    const claude = { agent: 'claude', from: '2.1.347', to: '2.1.348', verdict: 'unchanged' };
+    const latest = publishAs(3, claude);
+    const stable = publishAs(4, { ...claude, to: '2.1.345', channel: 'stable' });
+    assert.deepEqual([latest.published, stable.published], ['opened', 'opened']);
+    assert.equal(stable.subject, 'chore(watch): Claude Code 2.1.345 (stable channel) measured');
+    assert.ok(stable.calls.includes('pr create --head watch/claude-stable --base main --title chore(watch): Claude Code 2.1.345 (stable channel) measured'), stable.calls.join('\n'));
+    assert.ok(stable.calls.includes(`workflow run test.yml --ref watch/claude-stable ${stable.head}`));
+    assert.equal(sh(root, 'git', '--git-dir', remote, 'rev-parse', 'watch/claude'), latest.head, 'the latest version keeps its own pull request');
+
+    for (const { calls } of [checked, routine, latest, stable]) {
       assert.ok(!calls.some((c) => c.startsWith('pr merge')), 'the watch never merges its own pull request');
-      assert.ok(calls.filter((c) => c.startsWith('workflow run')).every((c) => c.includes(' --ref watch/codex ')), 'checks start only on the pull request branch');
     }
+    assert.ok([checked, routine].every(({ calls }) => calls.filter((c) => c.startsWith('workflow run')).every((c) => c.includes(' --ref watch/codex '))), 'checks start only on the pull request branch');
     assert.equal(sh(root, 'git', '--git-dir', remote, 'rev-parse', 'main'), start, 'main is untouched');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

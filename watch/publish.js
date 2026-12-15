@@ -16,9 +16,13 @@ const FILES = ['src/list.json', 'watch/state'];
  */
 export const CHECKS = ['test.yml', 'trial.yml'];
 
-/** The version a still-open proposal for this agent is about, or null. */
-export function openProposal(agent) {
-  const [pr] = JSON.parse(gh('pr', 'list', '--head', `watch/${agent}`, '--state', 'open', '--json', 'number,body'));
+// One branch, and so one pull request, per agent and release channel: the stable channel's
+// check must not replace the latest version's pull request from the same run.
+const branchOf = (agent, channel) => `watch/${agent}${channel ? `-${channel}` : ''}`;
+
+/** The version a still-open proposal for this agent and channel is about, or null. */
+export function openProposal(agent, channel) {
+  const [pr] = JSON.parse(gh('pr', 'list', '--head', branchOf(agent, channel), '--state', 'open', '--json', 'number,body'));
   if (!pr) return null;
   const version = new RegExp(marker(agent, '(\\S+?)')).exec(pr.body ?? '')?.[1] ?? null;
   return { number: pr.number, version };
@@ -33,16 +37,16 @@ function commit(message) {
 
 export function publish(result, { branch = 'main' } = {}) {
   const message = title(result);
-  const head = `watch/${result.agent}`;
+  const head = branchOf(result.agent, result.channel);
   git('checkout', '-B', head);
   if (!commit(message)) return { published: 'nothing to commit' };
   // The branch always restarts from the default branch, so a newer check replaces an unmerged one.
   git('push', '--force', 'origin', head);
-  const existing = openProposal(result.agent);
+  const existing = openProposal(result.agent, result.channel);
   const text = body(result);
   if (existing) gh('pr', 'edit', String(existing.number), '--title', message, '--body', text);
   else gh('pr', 'create', '--head', head, '--base', branch, '--title', message, '--body', text);
   for (const workflow of CHECKS) gh('workflow', 'run', workflow, '--ref', head);
-  const { number } = openProposal(result.agent);
+  const { number } = openProposal(result.agent, result.channel);
   return { published: existing ? 'updated' : 'opened', number };
 }

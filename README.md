@@ -126,8 +126,8 @@ job.
 
 The job writes nothing to the default branch itself, which takes changes only
 through pull requests whose tests passed: a version checked with nothing new also
-arrives as a pull request, from the job's own branch for that agent, and a person
-merges each one. A pull request says when it needs no decision: the quiet agent
+arrives as a pull request, from the job's own branch for that agent (Claude Code's
+stable channel has its own), and a person merges each one. A pull request says when it needs no decision: the quiet agent
 did the task and does no more unasked than before. GitHub runs no pull request
 workflow for a pull request opened with the workflow token, so the job starts the
 test and trial workflows on that branch itself and their checks show on the pull

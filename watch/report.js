@@ -21,7 +21,9 @@ export const summary = (result) => (result.lines.length ? result.lines.join('; '
 
 export function body(result) {
   const out = [marker(result.agent, result.to), `${NAMES[result.agent]} ${result.to} was tried against ${result.from} with three prompts and a pause, once with factory settings and once after \`quiet\`. The agents ran offline against a stand-in model server.`];
-  if (result.verdict === 'unchanged') {
+  if (result.channel === 'stable') {
+    out.push(`This is the version of ${NAMES[result.agent]}'s stable channel. Merging this records it as checked, with any difference from ${result.from} below, so \`scan\` shows it as measured.`);
+  } else if (result.verdict === 'unchanged') {
     out.push('Nothing measured changed and no new switch needs attention. Merging this records the version as checked, so `scan` shows it as measured.');
   } else {
     out.push(`Why this is open: ${result.reasons.join('; ')}.`);
