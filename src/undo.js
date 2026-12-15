@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { load, onlyEdited, realTarget, sha, writeAtomic } from './files.js';
 import { readJournal, saveJournal } from './journal.js';
 import { Unreadable } from './json-doc.js';
@@ -65,6 +66,15 @@ function restore(entry, config) {
   return [`Edited since quiet ran: ${entry.path}`, ...lines];
 }
 
+/** The setting that points undo at a file; a relative one would be read from the folder undo runs in. */
+function howToReach(file) {
+  const dir = path.dirname(file);
+  if (path.basename(file) === 'settings.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path).`;
+  if (path.basename(file) === 'config.toml') return `Run undo with CODEX_HOME=${dir} (the full path).`;
+  if (path.basename(dir) === '.data_agent_kit') return `Run undo with HOME=${path.dirname(dir)} (the full path).`;
+  return 'Run undo with the same CLAUDE_CONFIG_DIR, CODEX_HOME and HOME, as full paths.';
+}
+
 export function undo(ctx, out) {
   const journal = readJournal(ctx);
   const configs = new Map(Object.values(ctx.files).map((c) => [c.path, c]));
@@ -95,8 +105,6 @@ export function undo(ctx, out) {
     }
   }
   if (!touched && !failed) out('Nothing to undo here.');
-  for (const file of elsewhere) {
-    out(`Also changed earlier, under another config folder: ${file}. Run undo with the same CLAUDE_CONFIG_DIR, CODEX_HOME and HOME.`);
-  }
+  for (const file of elsewhere) out(`Also changed earlier, under another config folder: ${file}. ${howToReach(file)}`);
   return failed ? 1 : 0;
 }

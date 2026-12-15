@@ -7,7 +7,7 @@ import { tomlDoc } from './toml-doc.js';
 
 /** Everything the commands read from the machine, so tests can point them elsewhere. */
 export function makeContext(env = process.env, platform = process.platform) {
-  const home = env.HOME || os.homedir();
+  const home = path.resolve(env.HOME || os.homedir());
   const claudeDir = path.resolve(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'));
   const codexDir = path.resolve(env.CODEX_HOME || path.join(home, '.codex'));
   return {
@@ -15,7 +15,7 @@ export function makeContext(env = process.env, platform = process.platform) {
     platform,
     claudeDir,
     codexDir,
-    stateDir: path.join(env.XDG_STATE_HOME || path.join(home, '.local', 'state'), 'quiet-your-agent'),
+    stateDir: path.join(path.resolve(env.XDG_STATE_HOME || path.join(home, '.local', 'state')), 'quiet-your-agent'),
     files: {
       claude: { path: path.join(claudeDir, 'settings.json'), doc: jsonDoc },
       codex: { path: path.join(codexDir, 'config.toml'), doc: tomlDoc },

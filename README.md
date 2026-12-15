@@ -145,7 +145,7 @@ create pull requests. It uses Linux runners only.
 
 `npm run trial` runs the real agents against a local stand-in server, with
 factory settings and after `quiet`. It needs `tmux`, `openssl`, Claude Code
-2.1.346 and Codex 0.177.4 (other paths: `QYA_TRIAL_CLAUDE`, `QYA_TRIAL_CODEX`).
+2.1.347 and Codex 0.177.4 (other paths: `QYA_TRIAL_CLAUDE`, `QYA_TRIAL_CODEX`).
 On Linux the agents run in a network namespace with no way out; on macOS a
 sandbox profile blocks everything but the local machine. Claude Code downloads
 the Shopify add-on before the network is cut. The run takes about five minutes

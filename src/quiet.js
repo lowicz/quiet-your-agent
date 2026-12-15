@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { MEASURED_PLATFORMS } from './catalog.js';
-import { load, onlyEdited, realTarget, sha, writeAtomic } from './files.js';
+import { assertReplaceable, load, lockedFile, onlyEdited, realTarget, sha, writeAtomic } from './files.js';
 import { addonSwitch, inspect } from './inspect.js';
 import { readJournal, saveJournal } from './journal.js';
 import { Unreadable } from './json-doc.js';
@@ -61,6 +61,7 @@ function prepare(ctx, found, planned) {
       if (config.error) continue;
       const reason = forbidden(ctx, config.path);
       if (reason) throw new Unreadable(reason);
+      assertReplaceable(config.path);
       let { text } = config;
       const changes = [];
       for (const change of mine) {
@@ -93,6 +94,7 @@ function prepare(ctx, found, planned) {
 function describe(out, files) {
   for (const { config, changes } of files) {
     out(`\n${config.path}${config.exists ? '' : '  (new file)'}`);
+    if (lockedFile(config.path)) out('  Note: this file is read-only. It will be replaced and stay read-only; someone may have locked it on purpose.');
     for (const c of changes) {
       out(`  ${c.title}`);
       out(`    ${c.path.join('.')} = ${c.newRaw}   (now: ${c.had ? c.oldRaw : 'not set'})`);
@@ -163,7 +165,7 @@ export async function quiet(ctx, out, ask, options) {
   const journal = readJournal(ctx);
   const run = {
     files: files.map(({ config, text, changes }) => ({
-      path: config.path,
+      path: path.resolve(config.path),
       existed: config.exists,
       before: config.exists ? config.bytes.toString('base64') : null,
       after: sha(Buffer.from(text)),

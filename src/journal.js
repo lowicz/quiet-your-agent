@@ -14,9 +14,24 @@ export function readJournal(ctx) {
     if (error.code === 'ENOENT') return { runs: [] };
     throw error;
   }
-  const journal = JSON.parse(text);
-  if (!Array.isArray(journal.runs)) throw new Error(`${journalPath(ctx)} is not a record this tool wrote`);
+  const file = journalPath(ctx);
+  const recover = 'It is only the list of what quiet changed. If you do not need to undo, delete it; otherwise restore it from a backup, or put the earlier settings back by hand.';
+  let journal;
+  try {
+    journal = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${file} cannot be read (${error.message}). ${recover}`);
+  }
+  const entry = (f) => f && typeof f.path === 'string' && Array.isArray(f.changes) && Array.isArray(f.createdDirs);
+  if (!Array.isArray(journal?.runs) || !journal.runs.every((run) => Array.isArray(run?.files) && run.files.every(entry))) {
+    throw new Error(`${file} is not a record this tool wrote. ${recover}`);
+  }
   return journal;
+}
+
+/** The state folder is private: the journal holds earlier settings bytes. */
+export function ensureStateDir(ctx) {
+  fs.mkdirSync(ctx.stateDir, { recursive: true, mode: 0o700 });
 }
 
 export function saveJournal(ctx, journal) {
@@ -25,6 +40,6 @@ export function saveJournal(ctx, journal) {
     fs.rmSync(journalPath(ctx), { force: true });
     return;
   }
-  fs.mkdirSync(ctx.stateDir, { recursive: true, mode: 0o700 });
+  ensureStateDir(ctx);
   writeAtomic(journalPath(ctx), `${JSON.stringify({ runs }, null, 2)}\n`);
 }
