@@ -61,6 +61,15 @@ function terminal({ base, project, out, env }, program) {
       await tmux('set', '-g', 'focus-events', 'on');
       await sleep(10);
     },
+    // A program that has not put the terminal in raw mode yet loses what is typed, and a slow start
+    // (a macOS runner) made Gemini CLI lose the first prompt that way, so it waits for the input box.
+    async ready(pattern, seconds) {
+      for (let waited = 0; waited < seconds; waited += 1) {
+        if (pattern.test((await tmux('capture-pane', '-p')).stdout)) return;
+        await sleep(1);
+      }
+      throw new Error(`the program did not show ${pattern} within ${seconds} seconds`);
+    },
     async say(text, then) {
       await tmux('send-keys', '-l', text);
       await sleep(1);
@@ -257,6 +266,7 @@ async function geminiSession(place, program, { quiet, extra, flags }) {
   const term = terminal(place, program);
   try {
     await term.start();
+    await term.ready(/Type your message/, 90);
     for (const prompt of PROMPTS) await term.say(prompt, 12);
     await term.screen('after-prompts');
     await term.focus(false);
