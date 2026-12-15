@@ -3,13 +3,14 @@
 // request itself. Each add-on runs twice, as installed and with its author's
 // switch set, and the requests it made are written to trial-results/addons.json.
 //   node test/trial/addons.js [add-on id ...]
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADDONS } from '../../src/catalog.js';
 import { SPECS } from './addon-specs.js';
+import { fetchPinned } from './fetch.js';
 import { makeAuthority, startStandIn } from './stand-in.js';
 import { stubs } from './stubs.js';
 import { expectationsMet, poll, quietWaitMs } from './wait.js';
@@ -17,6 +18,8 @@ import { expectationsMet, poll, quietWaitMs } from './wait.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(here, '../../trial-results'));
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPECS);
+// { add-on id: commit } to run instead of the pinned one.
+const PINS = JSON.parse(process.env.QYA_ADDON_PINS || '{}');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Cloud tools a hook may ask something of first; the runner images ship the real ones, which can take seconds.
 const ALWAYS_STUBBED = ['gcloud', 'az', 'aws'];
@@ -25,21 +28,17 @@ const ALWAYS_STUBBED = ['gcloud', 'az', 'aws'];
 export function pinned(addon) {
   const m = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/tree\/([0-9a-f]{40})(?:\/(.+))?$/.exec(addon.source);
   if (!m) throw new Error(`${addon.id}: not a link to a commit: ${addon.source}`);
-  return { repo: m[1], sha: m[2], path: m[3] ?? '' };
+  // The daily watch tries a commit the catalog moved to, before the list is changed to it.
+  const sha = PINS[addon.id] ?? m[2];
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`${addon.id}: QYA_ADDON_PINS holds no commit: ${sha}`);
+  return { repo: m[1], sha, path: m[3] ?? '' };
 }
 
 /** Fetches the add-on's folder at its pinned commit. Needs the network, so it runs before the cut. */
 function fetchAt(dir, id) {
-  const addon = ADDONS.find((a) => a.id === id);
-  const { repo, sha, path: sub } = pinned(addon);
+  const { repo, sha, path: sub } = pinned(ADDONS.find((a) => a.id === id));
   const target = path.join(dir, id);
-  const git = (...args) => execFileSync('git', ['-C', target, '-c', 'core.symlinks=false', ...args], { stdio: 'pipe', env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '1', GIT_TERMINAL_PROMPT: '0' } });
-  fs.mkdirSync(target, { recursive: true });
-  git('init', '-q');
-  git('remote', 'add', 'origin', `https://github.com/${repo}.git`);
-  if (sub) git('sparse-checkout', 'set', '--no-cone', `/${sub}/`);
-  git('fetch', '-q', '--depth', '1', 'origin', sha);
-  git('checkout', '-q', 'FETCH_HEAD');
+  fetchPinned(target, { repo, sha, sparse: sub ? [`/${sub}/`] : [] });
   return path.join(target, sub);
 }
 

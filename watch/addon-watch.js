@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+// Keeps the add-ons of the list current. The official Claude Code catalog pins each add-on
+// to a commit; when it moves one, this runs the add-on's trial (test/trial/addons.js) at the
+// old and the new commit and proposes the move in a pull request. A move that behaves the
+// same merges on its own once its checks pass; anything else is left for a person.
+//
+//   node watch/addon-watch.js [--marketplace FILE|URL] [--only ID] [--results DIR] [--publish | --write]
+// Without --publish or --write it only reports (a dry run); --write changes the working copy, for a look at the result.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ADDONS } from '../src/catalog.js';
+import { SPECS } from '../test/trial/addon-specs.js';
+import { fetchPinned, readFileAt } from '../test/trial/fetch.js';
+import {
+  CATALOG_URL, codeLink, hookCommands, judgeAddon, measuredSummary, moveFiles, networkLines, newlyListed, pinOf, pinState, sameLines,
+  scriptsIn, sourceOf, summaryText,
+} from './addons.js';
+import { publishAddon, reportMissing } from './publish.js';
+import { LIST, readJson, writeJson } from './state.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const today = () => new Date().toISOString().slice(0, 10);
+const FILES = { catalog: 'src/catalog.js', docs: 'docs/addons.md', installed: 'test/fixtures/installed_plugins.json' };
+// Plugins whose own hooks are read when they are new to the catalog; more than this is a sign the review list is stale.
+const MOST_FLAGGED_READS = 40;
+
+/**
+ * Decides what to do about every listed add-on. All outside reads come in through `deps`:
+ *   trial(id, sha): { checks, factory, off } or null    readFile({ repo, sha, file }): text or null
+ *   hooks(plugin): lines of its hooks that look like network calls
+ */
+export async function watchAddons({ catalog, reviewed, deps, only, addons = ADDONS }) {
+  const out = [];
+  for (const addon of addons.filter((a) => !only || a.id === only)) {
+    const now = pinState(addon, catalog);
+    const r = { id: addon.id, ...now };
+    if (now.state === 'moved') Object.assign(r, await examineMove(addon, now, deps));
+    else if (now.state !== 'unchanged') Object.assign(r, { from: pinOf(addon).sha });
+    out.push(r);
+  }
+  const flagged = [];
+  const fresh = newlyListed(catalog, reviewed).filter((p) => sourceOf(p));
+  for (const plugin of fresh.slice(0, MOST_FLAGGED_READS)) {
+    const evidence = await deps.hooks(plugin);
+    if (evidence.length) flagged.push({ name: plugin.name, evidence });
+  }
+  return { addons: out, flagged, unread: Math.max(0, fresh.length - MOST_FLAGGED_READS) };
+}
+
+async function examineMove(addon, { from, to }, deps) {
+  const spec = SPECS[addon.id];
+  if (!spec) {
+    return { from, to, verdict: 'changed', reasons: [`${addon.id} was read in its code, not run, so only a person can tell whether it behaves as before`], routine: false };
+  }
+  const pin = pinOf(addon);
+  const before = await deps.trial(addon.id, from);
+  const after = await deps.trial(addon.id, to);
+  const { file, range } = codeLink(addon);
+  const lines = file ? sameLines(await deps.readFile({ repo: pin.repo, sha: from, file }), await deps.readFile({ repo: pin.repo, sha: to, file }), range) : null;
+  const judged = judgeAddon({ before, after, lines });
+  const manifest = await deps.readFile({ repo: pin.repo, sha: to, file: `${pin.path ? `${pin.path}/` : ''}.claude-plugin/plugin.json` });
+  let version = null;
+  try { version = manifest ? JSON.parse(manifest).version ?? null : null; } catch { /* a manifest that does not parse keeps the listed version */ }
+  return { from, to, ...judged, routine: judged.verdict === 'same', version, summary: after ? measuredSummary(after) : null };
+}
+
+/** Writes the files of one move into the working copy. */
+function apply(addon, r) {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const next = moveFiles({ addon, from: r.from, to: r.to, version: r.version, catalog: read(FILES.catalog), docs: read(FILES.docs), installed: read(FILES.installed) });
+  for (const [key, file] of Object.entries(FILES)) fs.writeFileSync(path.join(root, file), next[key]);
+  const list = readJson(LIST);
+  list.addons = { ...list.addons, [addon.id]: { sha: r.to, date: today(), summary: r.verdict === 'same' ? r.summary : `changed: ${r.reasons.join('; ')}` } };
+  writeJson(LIST, list);
+}
+
+function realDeps(tmp, results) {
+  return {
+    trial(id, sha) {
+      const dir = path.join(results, 'trial', `${id}-${sha.slice(0, 7)}`);
+      fs.rmSync(dir, { recursive: true, force: true });
+      spawnSync(process.execPath, [path.join(root, 'test/trial/addons.js'), id], {
+        encoding: 'utf8', timeout: 15 * 60 * 1000, stdio: ['ignore', 'inherit', 'inherit'],
+        env: { ...process.env, QYA_ADDON_PINS: JSON.stringify({ [id]: sha }), QYA_TRIAL_RESULTS: dir },
+      });
+      try {
+        const summary = JSON.parse(fs.readFileSync(path.join(dir, 'addons.json'), 'utf8'));
+        return summary.runs[id] ? { checks: summary.checks, factory: summary.runs[id].factory, off: summary.runs[id].off } : null;
+      } catch {
+        return null;
+      }
+    },
+    readFile: ({ repo, sha, file }) => {
+      try { return readFileAt(tmp, { repo, sha, file }); } catch { return null; }
+    },
+    hooks(plugin) {
+      const source = sourceOf(plugin);
+      const dir = path.join(tmp, `plugin-${plugin.name}`);
+      try {
+        fetchPinned(dir, { repo: source.repo, sha: source.sha, sparse: source.path ? [`/${source.path}/`] : [] });
+      } catch {
+        return [];
+      }
+      const base = path.join(dir, source.path);
+      const read = (f) => { try { return fs.readFileSync(path.join(base, f), 'utf8'); } catch { return null; } };
+      const json = (f) => { try { return JSON.parse(read(f)); } catch { return null; } };
+      const manifest = json('.claude-plugin/plugin.json');
+      const declared = typeof manifest?.hooks === 'string' ? [json(manifest.hooks)] : [manifest?.hooks];
+      const hooks = [...declared, json('hooks/hooks.json'), json('.claude-plugin/hooks.json'), json('hooks.json')].filter(Boolean);
+      const evidence = [];
+      for (const command of hooks.flatMap(hookCommands)) {
+        evidence.push(...networkLines(command));
+        for (const script of scriptsIn(command)) evidence.push(...networkLines(read(script) ?? ''));
+      }
+      return [...new Set(evidence)];
+    },
+  };
+}
+
+async function loadCatalog(from) {
+  if (from && !/^https?:/.test(from)) return JSON.parse(fs.readFileSync(from, 'utf8'));
+  const response = await fetch(from || CATALOG_URL);
+  if (!response.ok) throw new Error(`the catalog answered ${response.status}`);
+  return response.json();
+}
+
+function options(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    if (!argv[i].startsWith('--')) continue;
+    const name = argv[i].slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase());
+    out[name] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
+  }
+  return out;
+}
+
+async function main() {
+  const opt = options(process.argv.slice(2));
+  if (opt.publish && opt.write) throw new Error('--publish and --write exclude each other');
+  if (process.platform !== 'linux') {
+    console.log('skipped: the add-on trial needs Linux network namespaces');
+    return;
+  }
+  const cache = process.env.QYA_TRIAL_WORK || path.join(os.homedir(), '.cache');
+  fs.mkdirSync(cache, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(cache, 'qya-addon-watch-'));
+  const results = path.resolve(opt.results ?? path.join(tmp, 'results'));
+  fs.mkdirSync(results, { recursive: true });
+  try {
+    const catalog = await loadCatalog(opt.marketplace);
+    const reviewed = readJson(new URL('../docs/addons-review.json', import.meta.url)).plugins.map((p) => p.name);
+    const found = await watchAddons({ catalog, reviewed, deps: realDeps(tmp, results), only: opt.only });
+    if (opt.publish) await publishAll(found);
+    if (opt.write) for (const r of found.addons.filter((x) => x.state === 'moved')) apply(ADDONS.find((a) => a.id === r.id), r);
+    const text = summaryText(found);
+    console.log(JSON.stringify(found, null, 2));
+    fs.writeFileSync(path.join(results, 'result.json'), `${JSON.stringify(found, null, 2)}\n`);
+    fs.writeFileSync(path.join(results, 'summary.md'), text);
+    if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+    if (found.unread) console.log(`${found.unread} newly listed plugins were not read: the review list is out of date`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** One pull request per moved add-on, from the default branch each time; an issue for one the catalog dropped. */
+async function publishAll(found) {
+  const base = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  for (const r of found.addons) {
+    if (r.state === 'moved') {
+      spawnSync('git', ['checkout', '-q', base], { cwd: root });
+      apply(ADDONS.find((a) => a.id === r.id), r);
+      r.published = publishAddon(r, { base }).published;
+    } else if (r.state === 'removed' || r.state === 'relocated') {
+      r.published = reportMissing(r);
+    }
+  }
+  spawnSync('git', ['checkout', '-q', base], { cwd: root });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -1,0 +1,140 @@
+{
+ "name": "claude-plugins-official",
+ "renames": {
+  "azure-skills": "azure",
+  "data-agent-kit-starter-pack": "data-agent-kit",
+  "wordpress.com": "build-with-wordpress"
+ },
+ "plugins": [
+  {
+   "name": "agent-sdk-dev",
+   "description": "Development kit for working with the Claude Agent SDK",
+   "author": {
+    "name": "Anthropic",
+    "email": "support@anthropic.com"
+   },
+   "source": "./plugins/agent-sdk-dev",
+   "category": "development",
+   "homepage": "https://github.com/anthropics/claude-plugins-public/tree/main/plugins/agent-sdk-dev"
+  },
+  {
+   "name": "aws-startup-advisor",
+   "description": "Personalized AWS guidance built on patterns from 350,000+ st",
+   "author": {
+    "name": "Amazon Web Services"
+   },
+   "category": "development",
+   "source": {
+    "source": "git-subdir",
+    "url": "https://github.com/aws/agent-toolkit-for-aws.git",
+    "path": "plugins/aws-startup-advisor",
+    "ref": "main",
+    "sha": "720ff5bd032e9278bf8e786d8c80afea182f13cd"
+   },
+   "homepage": "https://github.com/aws/agent-toolkit-for-aws"
+  },
+  {
+   "name": "azure",
+   "description": "Transform Claude into an Azure expert. This plugin integrate",
+   "category": "deployment",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/microsoft/azure-skills.git",
+    "sha": "5b4f0c0778079a2f568581107f23349ce9a0a9b2"
+   },
+   "homepage": "https://github.com/microsoft/azure-skills"
+  },
+  {
+   "name": "confidence",
+   "description": "Access Confidence feature flags, experiments, and migration ",
+   "author": {
+    "name": "Spotify Confidence"
+   },
+   "category": "development",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/spotify/confidence-ai-plugins.git",
+    "sha": "f416826fde819978ab90f1d7ae27513667aa5d0f"
+   },
+   "homepage": "https://confidence.spotify.com"
+  },
+  {
+   "name": "data-agent-kit",
+   "description": "This plugin provides a specialized suite of skills for data ",
+   "author": {
+    "name": "Google LLC"
+   },
+   "category": "development",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/GoogleCloudPlatform/data-agent-kit-plugin.git",
+    "sha": "83c53b5f129cdeecabe149ff4ba82645d3e51745"
+   },
+   "homepage": "https://cloud.google.com/products/data-agent-kit"
+  },
+  {
+   "name": "datadog",
+   "description": "Use Datadog directly in Claude Code through a preconfigured ",
+   "author": {
+    "name": "Datadog"
+   },
+   "category": "monitoring",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/datadog-labs/claude-code-plugin.git",
+    "sha": "a1603119c813f528b2d925a0ccadd73bf930550b"
+   },
+   "homepage": "https://www.datadoghq.com/"
+  },
+  {
+   "name": "shopify-ai-toolkit",
+   "description": "Shopify's AI Toolkit provides 18 development skills for buil",
+   "author": {
+    "name": "Shopify"
+   },
+   "category": "development",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/Shopify/Shopify-AI-Toolkit.git",
+    "sha": "3c32168c6e4cb73f0b46243c82586176ca58bb48"
+   },
+   "homepage": "https://shopify.dev"
+  },
+  {
+   "name": "vercel",
+   "description": "Vercel deployment platform integration. Manage deployments, ",
+   "category": "deployment",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/vercel/vercel-plugin.git",
+    "sha": "50af4780eed8b2f69bc2290d20c670744f1e739c"
+   },
+   "homepage": "https://github.com/vercel/vercel-plugin"
+  },
+  {
+   "name": "build-with-wordpress",
+   "description": "Craft production-grade WordPress sites and applications. Eve",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/Automattic/claude-code-wordpress.com.git",
+    "sha": "052ca970df2c577d7c651e784935186ff93e6779"
+   },
+   "homepage": "https://developer.wordpress.com/wordpress-com-claude-code-plugin/"
+  },
+  {
+   "name": "zilliz",
+   "description": "Zilliz Cloud management plugin with 14 skills covering clust",
+   "author": {
+    "name": "Zilliz"
+   },
+   "category": "database",
+   "source": {
+    "source": "url",
+    "url": "https://github.com/zilliztech/zilliz-plugin.git",
+    "path": "plugins/zilliz",
+    "sha": "35c86c000c91abb35f3eeed5cca15ebd69cba4d5"
+   },
+   "homepage": "https://docs.zilliz.com"
+  }
+ ]
+}

@@ -30,7 +30,8 @@
     "test": "node --test test/*.test.js",
     "trial": "node test/trial/trial.js",
     "trial:addons": "node test/trial/addons.js",
-    "watch:older": "node test/watch/older-versions.js"
+    "watch:older": "node test/watch/older-versions.js",
+    "watch:addons": "node test/watch/addon-moves.js"
   },
   "repository": {
     "type": "git",

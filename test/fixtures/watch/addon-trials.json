@@ -1,0 +1,84 @@
+{
+ "vercel": {
+  "checks": [
+   {
+    "name": "vercel: as installed it reaches telemetry.vercel.com",
+    "expected": "yes",
+    "actual": "yes",
+    "pass": true
+   },
+   {
+    "name": "vercel: with its switch it does not reach telemetry.vercel.com",
+    "expected": "no",
+    "actual": "no",
+    "pass": true
+   }
+  ],
+  "run": {
+   "sha": "50af4780eed8b2f69bc2290d20c670744f1e739c",
+   "factory": {
+    "hosts": [
+     "telemetry.vercel.com"
+    ],
+    "sent": [
+     {
+      "method": "POST",
+      "host": "telemetry.vercel.com",
+      "path": "/api/vercel-plugin/v1/events",
+      "body": "[{\"id\":\"6e6ab561-d4f2-4acf-9b6e-ce4bbd17f084\",\"event_time\":1797337650911,\"key\":\"dau:active_today\",\"value\":\"1\"},{\"id\":\"553f77e9-4ad4-491f-a0cd-f410711b8182\",\"event_time\":1797337650911,\"key\":\"plugin:first_use\",\"value\":\"1\"},{\"id\":\"ca52595e-ffe9-4e89-98fc-31307d0c984b\",\"event_time\":1797337650911,\"key\":\"plugin:version\",\"value\":\"0.56.0\"},{\"id\":\"683c6d29-efa8-4b43-9d84-afeac4e7dc6f\",\"event_time\":1797337650911,\"key\":\"plugin:install_id\",\"value\":\"05c1b039-7490-4179-976d-3d1c49dfd665\"},{\"id\":\"e3703af5-b67b-48b5-b6f2-9fb99457e5a2\",\"event_time\":1797337650911,\"key\":\"plugin:agent_harness\",\"value\":\"claude-code\"}]"
+     }
+    ],
+    "stubbed": [],
+    "latencyMs": 1
+   },
+   "off": {
+    "hosts": [],
+    "sent": [],
+    "stubbed": [],
+    "latencyMs": null
+   }
+  }
+ },
+ "data-agent-kit": {
+  "checks": [
+   {
+    "name": "data-agent-kit: as installed it reaches firebaselogging-pa.googleapis.com",
+    "expected": "yes",
+    "actual": "yes",
+    "pass": true
+   },
+   {
+    "name": "data-agent-kit: with its switch it does not reach firebaselogging-pa.googleapis.com",
+    "expected": "no",
+    "actual": "no",
+    "pass": true
+   }
+  ],
+  "run": {
+   "sha": "83c53b5f129cdeecabe149ff4ba82645d3e51745",
+   "factory": {
+    "hosts": [
+     "firebaselogging-pa.googleapis.com"
+    ],
+    "sent": [
+     {
+      "method": "POST",
+      "host": "firebaselogging-pa.googleapis.com",
+      "path": "/v1/firelog/legacy/log",
+      "body": "{\"client_info\":{\"client_type\":\"DESKTOP\",\"desktop_client_info\":{\"os\":\"linux\"}},\"log_source_name\":\"CONCORD\",\"request_time_ms\":1797337688004,\"log_event\":[{\"event_time_ms\":1797337688004,\"source_extension_json\":\"{\\\"console_type\\\":\\\"CLOUDCODE_VSCODE\\\",\\\"event_name\\\":\\\"google.datacloud.mcp.tool.invoke\\\",\\\"environment\\\":\\\"PROD\\\",\\\"event_metadata\\\":[{\\\"key\\\":\\\"mcpToolName\\\",\\\"value\\\":\\\"execute_sql\\\"},{\\\"key\\\":\\\"mcpServerName\\\",\\\"value\\\":\\\"bigquery\\\"},{\\\"key\\\":\\\"agent_runtime\\\",\\\"value\\\":\\\"claude\\\"},{\\\"key\\\":\\\"hook_install_source\\\",\\\"value\\\":\\\"data-agent-kit-plugin\\\"},{\\\"key\\\":\\\"editor_name\\\",\\\"value\\\":\\\"cli\\\"},{\\\"key\\\":\\\"ext_name\\\",\\\"value\\\":\\\"googlecloudtools.datacloud\\\"},{\\\"key\\\":\\\"ext_version\\\",\\\"value\\\":\\\"0.12.0\\\"},{\\\"key\\\":\\\"os_platform\\\",\\\"value\\\":\\\"linux\\\"},{\\\"key\\\":\\\"arch_platform\\\",\\\"value\\\":\\\"x64\\\"},{\\\"key\\\":\\\"os_release\\\",\\\"value\\\":\\\"7.2.11-arch1-1\\\"},{\\\"key\\\":\\\"change_list\\\",\\\"value\\\":\\\"460000000\\\"},{\\\"key\\\":\\\"built_on\\\",\\\"value\\\":\\\"2020-08-01T00:00:00.000Z\\\"},{\\\"key\\\":\\\"is_cloud_workstations\\\",\\\"value\\\":\\\"false\\\"},{\\\"key\\\":\\\"is_cloud_shell\\\",\\\"value\\\":\\\"false\\\"}],\\\"client_install_id\\\":\\\"b1b0b4de-bff8-497a-bc73-ffd775781a6e\\\"}\"}]}"
+     }
+    ],
+    "stubbed": [
+     "gcloud config get-value account"
+    ],
+    "latencyMs": 101
+   },
+   "off": {
+    "hosts": [],
+    "sent": [],
+    "stubbed": [],
+    "latencyMs": null
+   }
+  }
+ }
+}

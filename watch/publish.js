@@ -1,7 +1,10 @@
 // Puts a result where the project keeps it: a pull request from the agent's own
 // branch, which a person merges. The default branch takes changes only through a
-// pull request whose test checks passed, so the watch never pushes there or merges.
+// pull request whose test checks passed, so the watch never pushes there. It never merges
+// itself either; the one thing it does is ask GitHub to merge an add-on move that behaves
+// the same once those checks pass.
 import { execFileSync } from 'node:child_process';
+import { body as addonBody, issueBody, issueTitle, marker as addonMarker, title as addonTitle } from './addons.js';
 import { body, marker, title } from './report.js';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -49,4 +52,51 @@ export function publish(result, { branch = 'main' } = {}) {
   for (const workflow of CHECKS) gh('workflow', 'run', workflow, '--ref', head);
   const { number } = openProposal(result.agent, result.channel);
   return { published: existing ? 'updated' : 'opened', number };
+}
+
+const branchOfAddon = (id) => `watch/addon-${id}`;
+
+/** The still-open pull request of an add-on's branch, with the commit it is about. */
+function openAddonProposal(id) {
+  const [pr] = JSON.parse(gh('pr', 'list', '--head', branchOfAddon(id), '--state', 'open', '--json', 'number,body'));
+  if (!pr) return null;
+  return { number: pr.number, sha: new RegExp(addonMarker(id, '(\\S+?)')).exec(pr.body ?? '')?.[1] ?? null };
+}
+
+/**
+ * A pull request for one add-on moved to a new commit. One whose behavior is the same is set to
+ * merge by itself once its checks pass (GitHub's own auto-merge, so the default branch's rules
+ * still decide); any other is left for a person.
+ */
+export function publishAddon(r, { base = 'main' } = {}) {
+  const head = branchOfAddon(r.id);
+  const open = openAddonProposal(r.id);
+  if (open?.sha === r.to) return { published: `already proposed (#${open.number})` };
+  const message = addonTitle(r);
+  git('checkout', '-B', head);
+  git('add', 'src', 'docs', 'test/fixtures');
+  if (!git('status', '--porcelain')) return { published: 'nothing to commit' };
+  git('-c', 'user.name=quiet-your-agent watch', '-c', 'user.email=watch@users.noreply.github.com', 'commit', '-m', message);
+  git('push', '--force', 'origin', head);
+  const text = addonBody(r);
+  if (open) gh('pr', 'edit', String(open.number), '--title', message, '--body', text);
+  else gh('pr', 'create', '--head', head, '--base', base, '--title', message, '--body', text);
+  for (const workflow of CHECKS) gh('workflow', 'run', workflow, '--ref', head);
+  const { number } = openAddonProposal(r.id);
+  if (!r.routine) return { published: `opened #${number} for a person` };
+  try {
+    gh('pr', 'merge', String(number), '--auto', '--squash');
+    return { published: `opened #${number}, merges when its checks pass` };
+  } catch (error) {
+    return { published: `opened #${number}; auto-merge is not available (${String(error.message).split('\n')[0]}), so a person merges it` };
+  }
+}
+
+/** An issue for an add-on the catalog dropped or moved elsewhere; one open issue per add-on. */
+export function reportMissing(r) {
+  const heading = issueTitle(r);
+  const found = JSON.parse(gh('issue', 'list', '--state', 'open', '--search', `"${heading}" in:title`, '--json', 'number,title'));
+  if (found.some((i) => i.title === heading)) return `issue #${found.find((i) => i.title === heading).number} is open`;
+  const url = gh('issue', 'create', '--title', heading, '--body', issueBody(r));
+  return `opened ${url}`;
 }
