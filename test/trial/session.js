@@ -76,9 +76,9 @@ function terminal({ base, project, out, env }, program) {
   };
 }
 
-export async function quietTheHome(place, extra = {}) {
+export async function quietTheHome(place, extra = {}, flags = []) {
   const env = { PATH: process.env.PATH, HOME: place.home, CLAUDE_CONFIG_DIR: path.join(place.home, '.claude'), CODEX_HOME: path.join(place.home, '.codex'), ...extra };
-  const args = [path.join(repo, 'bin/quiet-your-agent.js'), 'quiet', '--yes'];
+  const args = [path.join(repo, 'bin/quiet-your-agent.js'), 'quiet', '--yes', ...flags];
   const { stdout } = await run(process.execPath, args, { env });
   fs.writeFileSync(path.join(place.out, 'quiet.txt'), stdout);
 }
@@ -243,11 +243,42 @@ async function codexSession(place, program, { quiet, extra }) {
   }
 }
 
+async function geminiSession(place, program, { quiet, extra, flags }) {
+  const geminiHome = path.join(place.home, '.gemini');
+  const settings = path.join(geminiHome, 'settings.json');
+  fs.mkdirSync(geminiHome, { recursive: true });
+  // The folder is trusted up front, so the session starts without the trust question.
+  fs.writeFileSync(path.join(geminiHome, 'trustedFolders.json'), JSON.stringify({ [place.project]: 'TRUST_FOLDER' }));
+  fs.writeFileSync(settings, `${JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } }, tools: { allowed: ['run_shell_command'] } }, null, 2)}\n`);
+  if (quiet) await quietTheHome(place, { PATH: `${path.dirname(program)}:${process.env.PATH}` }, flags);
+  addSwitches(settings, jsonDoc, extra);
+  fs.copyFileSync(settings, path.join(place.out, 'settings.json'));
+  place.env.GEMINI_API_KEY = 'fake-key-for-the-trial';
+  const term = terminal(place, program);
+  try {
+    await term.start();
+    for (const prompt of PROMPTS) await term.say(prompt, 12);
+    await term.screen('after-prompts');
+    await term.focus(false);
+    await sleep(8);
+    await term.focus(true);
+    await sleep(4);
+    await term.say('/quit', 6);
+    await term.screen('quit');
+    await term.stop();
+    await sleep(3);
+    return measure(place, /node|gemini/i);
+  } finally {
+    await finish(term, place, /node|gemini/i);
+  }
+}
+
 /**
  * One session named `name`: the factory settings, or after `quiet`, with
- * `extra` switches written on top. `config` and `pullRequest` apply to Claude Code only.
+ * `extra` switches written on top. `config` and `pullRequest` apply to Claude Code only;
+ * `flags` are options of `quiet`, such as --telemetry, and apply to Gemini CLI only.
  */
-export async function measureSession({ agent, program, results, work, authority, name, quiet = false, extra = [], config, pullRequest }) {
+export async function measureSession({ agent, program, results, work, authority, name, quiet = false, extra = [], flags = [], config, pullRequest }) {
   const place = await room(results, work, authority, name);
-  return (agent === 'claude' ? claudeSession : codexSession)(place, program, { quiet, extra, config, pullRequest });
+  return ({ claude: claudeSession, codex: codexSession, gemini: geminiSession })[agent](place, program, { quiet, extra, flags, config, pullRequest });
 }

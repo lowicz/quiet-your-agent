@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ACTIONS, ADDONS, AGENTS, commitOf } from './catalog.js';
 import { findAgent } from './context.js';
 import { load } from './files.js';
-import { Unreadable, jsonDoc } from './json-doc.js';
+import { Unreadable, jsonDoc, withoutComments } from './json-doc.js';
 import { tomlDoc } from './toml-doc.js';
 
 const readJson = (file) => {
@@ -39,11 +39,13 @@ function readManaged(ctx) {
   const codexData = ['managed_config.toml', 'requirements.toml']
     .map((name) => read(path.join(ctx.managed.codex, name), (text) => tomlDoc.data(text)))
     .filter(Boolean);
+  const geminiData = [ctx.managed.gemini && read(ctx.managed.gemini, (text) => JSON.parse(withoutComments(text).replace(/^\uFEFF/, '')))].filter(Boolean);
   const values = (list, keys) => list.map((data) => at(data, keys)).filter((v) => v !== undefined);
   return {
     unreadable,
     claude: (keys) => values(claudeData, keys).at(-1),
     codex: (keys) => values(codexData, keys).at(0),
+    gemini: (keys) => values(geminiData, keys).at(-1),
   };
 }
 
@@ -52,6 +54,7 @@ const TABLES = {
   claude: ['env', 'enabledPlugins'],
   codex: [...new Set(ACTIONS.filter((a) => a.agent === 'codex' && a.path.length > 1).map((a) => a.path[0]))],
   claudeGlobal: [],
+  gemini: [...new Set(ACTIONS.filter((a) => a.agent === 'gemini').map((a) => a.path[0]))],
   dak: [],
 };
 

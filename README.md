@@ -6,8 +6,10 @@ In a measured session of three prompts and a pause, Claude Code 2.1.347 sent 9
 model requests with factory settings, 5 of them unasked (a session title, three
 next-prompt suggestions and a recap). After `quiet` it sent 4 and none unasked.
 Codex 0.177.4 left 3 processes running after it was closed, and 0 after `quiet`.
-In both cases the agent still did the task. Measured on 2026-12-15 on Linux;
-macOS gave the same numbers in CI.
+In both cases the agent still did the task. Gemini CLI 0.73.0 sent usage
+statistics to Google and tried to install a newer version of itself; after
+`quiet --telemetry --updates` it did neither. Measured on 2026-12-15 on Linux;
+macOS gave the same numbers in CI for Claude Code and Codex.
 
 ```
 npx quiet-your-agent@latest scan
@@ -35,13 +37,16 @@ internet; the list of switches ships inside the package.
   the footer.
 - Codex: the background server, tool suggestions, setup wizards, pets, the
   recap and tooltips.
+- Gemini CLI: usage statistics, the update check and its self-update. Each was
+  measured; `model.disableLoopDetection` was tried and left out, because a short
+  session never sets loop detection off.
 - Nine Claude Code add-ons from the official catalog, when they are installed:
   `shopify-ai-toolkit`, `aws-startup-advisor`, `vercel`, `data-agent-kit`,
   `azure`, `datadog`, `build-with-wordpress`, `confidence` and `zilliz`. The
   [report](https://github.com/lowicz/quiet-your-agent/blob/main/docs/addons.md) covers all 316 add-ons in the catalog.
 
-`scan` says for each one what was measured and what was not. For Claude Code and
-Codex a cost is shown only where a measurement produced one. Of the add-ons, six
+`scan` says for each one what was measured and what was not. For Claude Code,
+Codex and Gemini CLI a cost is shown only where a measurement produced one. Of the add-ons, six
 sent data when run offline, `azure` ran its hook offline, and `scan` shows each one's code at the pinned
 version; the two that only add instructions are marked as read. `scan` also lists what changed since your last
 `scan`, such as a new add-on or a switch that is on again.
@@ -55,18 +60,23 @@ Only the keys it shows you, in these files:
 | `settings.json` in `CLAUDE_CONFIG_DIR` or `~/.claude` | Claude Code and add-on switches |
 | `.claude.json` in `CLAUDE_CONFIG_DIR`, or `~/.claude.json` | the pull request badge switch, which Claude Code ignores in `settings.json` |
 | `config.toml` in `CODEX_HOME` or `~/.codex` | Codex |
+| `settings.json` in `~/.gemini`, or in `.gemini` under `GEMINI_CLI_HOME` | Gemini CLI |
 | `~/.data_agent_kit/config.json` | the `data-agent-kit` add-on |
 
-Comments and the order of your keys are kept. A file it cannot read is left as it
-is. Company settings, project settings and the files of add-ons are never
+Comments and the order of your keys are kept in Codex files. A JSON settings file
+with comments is not edited, even though Gemini CLI accepts them: it is named,
+refused and left as it is, and the other files are still done. A file it cannot
+read is left as it is. Company settings, project settings and the files of add-ons are never
 written.
 
 Telemetry and update checks stay as they are unless you ask:
 
 - `--telemetry` turns off usage data and error reports. In Claude Code this also
   stops feature-flag downloads, so features such as Remote Control can disappear.
+  In Gemini CLI it turns off usage statistics.
 - `--updates` turns off Claude Code's automatic updates and the update checks in
-  Codex, and stops the Codex desktop app updating itself. You are then not told about new versions, security fixes
+  Codex, and stops the Codex desktop app updating itself. In Gemini CLI it turns
+  off the update check and the installing of new versions. You are then not told about new versions, security fixes
   included.
 
 Claude Code also has broader switches. On 2.1.347 the trial (`npm run trial`)
@@ -150,7 +160,7 @@ Claude Code rewrites it itself.
 
 ## Limits
 
-- Measured on Claude Code 2.1.347 and Codex 0.177.4. Another version is shown as
+- Measured on Claude Code 2.1.347, Codex 0.177.4 and Gemini CLI 0.73.0. Another version is shown as
   "not measured" until the daily job (below) has checked it, which includes the
   version of Claude Code's stable channel; its list of
   switches may be missing something new.
@@ -178,18 +188,26 @@ Claude Code rewrites it itself.
   turns an item back on is named by `scan`, and `quiet` writes the key into it
   as well; `undo` puts both back. Which profile file a run uses is only known
   when the run starts, so those items keep the state of `config.toml`.
-- Company settings are read from managed settings files only, not from a macOS
+- Gemini CLI's project `.gemini/settings.json` can also override what `scan` reports, and
+  the system defaults file it reads below your own settings is not read.
+- Gemini's update check and self-update were measured with a stand-in registry that
+  announces a newer version, and its installing step was answered with 404, so
+  nothing was installed.
+- Company settings are read from managed settings files only (for Gemini CLI the
+  system settings file: `/etc/gemini-cli/settings.json`, or the path in
+  `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; comments in it are allowed), not from a macOS
   device management profile or a vendor's admin console.
 - The measurements used a stand-in model server, short sessions and no account.
 
 ## How the list stays current
 
 A scheduled job (`.github/workflows/watch.yml`) runs every day. For a new Claude
-Code or Codex release it:
+Code, Codex or Gemini CLI release (the latest tag on npm) it:
 
 1. reads what the vendor says about defaults: the settings and environment
    variable references and the changelog for Claude Code, the settings schema,
-   `codex features list` and the release notes for Codex;
+   `codex features list` and the release notes for Codex, the settings schema
+   and the release notes for Gemini CLI;
 2. runs the same three-prompt session as `npm run trial`, once with factory
    settings and once after `quiet`, offline against a stand-in model server, with
    no real keys;
@@ -274,7 +292,11 @@ copy only.
 
 `npm run trial` runs the real agents against a local stand-in server, with
 factory settings and after `quiet`. It needs `tmux`, `openssl`, Claude Code
-2.1.347 and Codex 0.177.4 (other paths: `QYA_TRIAL_CLAUDE`, `QYA_TRIAL_CODEX`).
+2.1.347, Codex 0.177.4 and Gemini CLI 0.73.0 (other paths: `QYA_TRIAL_CLAUDE`,
+`QYA_TRIAL_CODEX`, `QYA_TRIAL_GEMINI`; name the agents to run only some, such as
+`node test/trial/trial.js gemini`). For Gemini CLI it also tries each switch on top
+of `quiet` and checks that the usage upload, the update check and the self-update
+attempt go away one by one.
 On Linux the agents run in a network namespace with no way out; on macOS a
 sandbox profile blocks everything but the local machine. Claude Code downloads
 the Shopify add-on before the network is cut. The run takes about five minutes

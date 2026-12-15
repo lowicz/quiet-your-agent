@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Keeps the list of switches current. For a new version of Claude Code or Codex it
+// Keeps the list of switches current. For a new version of Claude Code, Codex or Gemini CLI it
 // reads what the vendor says about defaults, runs the trial with factory settings
 // and after `quiet`, and either records the version as checked or proposes a change.
 //
-//   node watch/watch.js run <claude|codex> [--from V] [--to V] [--from-program P] [--to-program P]
+//   node watch/watch.js run <claude|codex|gemini> [--from V] [--to V] [--from-program P] [--to-program P]
 //                       [--results DIR] [--publish] [--force] [--channel stable]
-//   node watch/watch.js baseline <claude|codex> --to V [--program P] [--results DIR]
+//   node watch/watch.js baseline <claude|codex|gemini> --to V [--program P] [--results DIR]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,7 +120,7 @@ async function check(agent, opt, tmp) {
 /** Writes the list and the record of what was seen. */
 function record(agent, result, seen, now, admitted) {
   const list = readJson(LIST);
-  list.checked[agent] = withChecked(list.checked[agent], { version: result.to, date: result.date, summary: summary(result) });
+  list.checked[agent] = withChecked((list.checked[agent] ?? []), { version: result.to, date: result.date, summary: summary(result) });
   for (const { candidate, cost } of admitted) {
     list.switches.push({
       id: slug(candidate.id, agent), agent, title: candidate.title.replace(/\.$/, ''), key: candidate.key, value: candidate.value,
@@ -155,8 +155,8 @@ async function startBaseline(agent, opt, tmp) {
 
 const [command, agent] = process.argv.slice(2);
 const opt = options(process.argv.slice(4));
-if (!['run', 'baseline'].includes(command) || !['claude', 'codex'].includes(agent)) {
-  console.error('usage: watch.js run|baseline <claude|codex> [options]');
+if (!['run', 'baseline'].includes(command) || !['claude', 'codex', 'gemini'].includes(agent)) {
+  console.error('usage: watch.js run|baseline <claude|codex|gemini> [options]');
   process.exit(2);
 }
 // Codex refuses a home under the system temporary folder, so work under the user's cache.

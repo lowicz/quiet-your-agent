@@ -8,12 +8,14 @@ export const PAGES = {
   claudeEnv: 'https://code.claude.com/docs/en/env-vars.md',
   claudeChangelog: 'https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md',
   codexReleases: 'https://api.github.com/repos/openai/codex/releases?per_page=100',
+  geminiReleases: 'https://api.github.com/repos/google-gemini/gemini-cli/releases?per_page=100',
 };
 export const codexSchemaUrl = (version) => `https://github.com/openai/codex/releases/download/rust-v${version}/config-schema.json`;
+export const geminiSchemaUrl = (version) => `https://raw.githubusercontent.com/google-gemini/gemini-cli/v${version}/schemas/settings.schema.json`;
 export const codexFeaturesUrl = (version) => `https://github.com/openai/codex/blob/rust-v${version}/codex-rs/features/src/lib.rs`;
 
 /** Names that mean usage data, crash reports or updates: those switches are never added without a person. */
-const NEEDS_A_PERSON = /telemetry|error_report|nonessential|update|analytics|metric|traffic|feedback/i;
+const NEEDS_A_PERSON = /telemetry|error_report|nonessential|update|analytics|metric|traffic|feedback|statistic/i;
 
 export async function fetchText(url, { attempts = 3, headers = {} } = {}) {
   let last;
@@ -102,6 +104,28 @@ export function codexSchemaSwitches(schema, version) {
   return found;
 }
 
+/**
+ * Boolean settings the schema gives as true by default. Settings an administrator
+ * alone controls (`admin`) and flags that start with disable or skip (a true there
+ * already switches something off) are not offered.
+ */
+export function geminiSchemaSwitches(schema, version) {
+  const found = [];
+  const walk = (node, path, depth) => {
+    for (const [name, child] of Object.entries(node?.properties ?? {})) {
+      if (path.length === 0 && ['admin', '$schema'].includes(name)) continue;
+      const next = [...path, name];
+      if (child.type === 'boolean' && child.default === true && !/^(disable|skip)/.test(name)) {
+        found.push(candidate('gemini', `config-${next.join('-')}`, next.join('.'), false, firstSentence(child.description ?? next.join(' ')), geminiSchemaUrl(version), plain(child.description ?? '')));
+      } else if (child.type === 'object' && depth < 3) {
+        walk(child, next, depth + 1);
+      }
+    }
+  };
+  walk(schema, [], 0);
+  return found;
+}
+
 export function featuresOf(program, home) {
   return execFileSync(program, ['features', 'list'], { env: { PATH: process.env.PATH, HOME: home, CODEX_HOME: home }, encoding: 'utf8', timeout: 60000 });
 }
@@ -131,6 +155,18 @@ export function codexReleaseNotes(releases, from, to) {
   return notes;
 }
 
+export function geminiReleaseNotes(releases, from, to) {
+  const notes = [];
+  for (const release of releases) {
+    const version = /^v(\d+\.\d+\.\d+)$/.exec(release.tag_name ?? '')?.[1];
+    if (!version || compareVersions(version, from) <= 0 || compareVersions(version, to) > 0) continue;
+    for (const line of String(release.body ?? '').split('\n').filter((l) => /^\s*[-*] /.test(l) && ABOUT_DEFAULTS.test(l))) {
+      notes.push({ version, text: plain(line.replace(/^\s*[-*] /, '')) });
+    }
+  }
+  return notes;
+}
+
 /** Everything the vendors say about the defaults of one agent version. */
 export async function readSources(agent, version, { program, home, from }) {
   if (agent === 'claude') {
@@ -140,6 +176,16 @@ export async function readSources(agent, version, { program, home, from }) {
     return {
       switches: [...claudeSettings(settings), ...claudeVariables(variables)],
       notes: from ? claudeChangelogNotes(changelog, from, version) : [],
+    };
+  }
+  if (agent === 'gemini') {
+    const [schemaText, releaseText] = await Promise.all([
+      fetchText(geminiSchemaUrl(version)),
+      fetchText(PAGES.geminiReleases, { headers: process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {} }).catch(() => '[]'),
+    ]);
+    return {
+      switches: geminiSchemaSwitches(JSON.parse(schemaText), version),
+      notes: from ? geminiReleaseNotes(JSON.parse(releaseText), from, version) : [],
     };
   }
   const [schemaText, releaseText] = await Promise.all([

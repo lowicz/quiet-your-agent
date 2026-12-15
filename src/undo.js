@@ -69,6 +69,7 @@ function restore(entry, config) {
 /** The setting that points undo at a file; a relative one would be read from the folder undo runs in. */
 function howToReach(file) {
   const dir = path.dirname(file);
+  if (path.basename(file) === 'settings.json' && path.basename(dir) === '.gemini') return `Run undo with GEMINI_CLI_HOME=${path.dirname(dir)} (the full path), or with HOME=${path.dirname(dir)}.`;
   if (path.basename(file) === 'settings.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path).`;
   // The global config sits in the home folder, or in CLAUDE_CONFIG_DIR when that is set.
   if (path.basename(file) === '.claude.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path), or with HOME=${dir} if the file is in your home folder.`;
