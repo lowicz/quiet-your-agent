@@ -180,7 +180,7 @@ export const ACTIONS = [
   // is left out: a session of 3 prompts and a pause never triggers loop detection, so
   // the switch showed no effect and its cost was not observed.
   gemini('usage-statistics', 'Usage statistics sent to Google', 'privacy.usageStatisticsEnabled', {
-    ...measured(`an upload of about 4 KB to play.googleapis.com at start and, in 1 of 5 sessions, another of about 77 KB at the end, ${SESSION}`, '0.73.0'),
+    ...measured(`an upload of 4 to 9 KB to play.googleapis.com at start and another of about 77 KB at the end, in each of 5 sessions, ${SESSION}`, '0.73.0'),
     date: '2026-12-15',
     group: 'telemetry',
     sideEffect: 'Google no longer receives usage statistics',

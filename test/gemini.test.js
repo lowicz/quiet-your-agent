@@ -25,7 +25,7 @@ test('scan lists Gemini CLI, its switches and where it reads them', async (t) =>
   const box = gemini(t);
   const output = ok(await box.run(['scan']));
   assert.match(output, new RegExp(`Gemini CLI 0\\.73\\.0 {2}- {2}${box.file('.gemini/settings.json')}`));
-  assert.match(output, /\[on\] +Usage statistics sent to Google\n {12}cost: an upload of about 4 KB to play\.googleapis\.com/);
+  assert.match(output, /\[on\] +Usage statistics sent to Google\n {12}cost: an upload of 4 to 9 KB to play\.googleapis\.com/);
   assert.match(output, /switch: privacy\.usageStatisticsEnabled = false {2}\[only with --telemetry\]/);
   assert.match(output, /switch: general\.enableAutoUpdate = false {2}\[only with --updates\]/);
   assert.doesNotMatch(output, /the list was checked on 0/);
