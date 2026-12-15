@@ -15,6 +15,17 @@ const run = promisify(execFile);
 const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(repo, 'trial-results'));
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'addon'];
 const EXPECTED = { claude: [9, 4], codex: [3, 0] };
+// Claude Code's broader switches, each alone on factory settings. `stops` says whether
+// the usage uploads are gone: the first is any non-empty value, the second a boolean.
+const UPLOADS = /^POST api\.anthropic\.com\/api\/(event_logging|eval)\//;
+const UMBRELLA = [
+  { name: 'nonessential', env: 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', value: '1', stops: true },
+  { name: 'nonessential-0', env: 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', value: '0', stops: true },
+  { name: 'nonessential-empty', env: 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', value: '', stops: false },
+  { name: 'do-not-track', env: 'DO_NOT_TRACK', value: '1', stops: true },
+  { name: 'do-not-track-true', env: 'DO_NOT_TRACK', value: 'true', stops: true },
+  { name: 'do-not-track-0', env: 'DO_NOT_TRACK', value: '0', stops: false },
+];
 
 // Contacts that a switch removes from a Claude Code session, as the list's cost says. Each is
 // measured beside a session with factory settings (and, for the badge, in a GitHub repository).
@@ -54,12 +65,15 @@ async function main() {
   const authority = makeAuthority(work);
   const summary = { platform: process.platform, checks: [] };
   const check = (name, expected, actual) => summary.checks.push({ name, expected, actual, pass: expected === actual });
+  let claudeFactory;
   try {
     const jobs = [];
     for (const agent of ['claude', 'codex'].filter((a) => wanted.includes(a))) {
       const program = agent === 'claude' ? CLAUDE : CODEX;
       jobs.push(...['factory', 'quiet'].map(async (mode, i) => {
-        const outcome = await measureSession({ agent, program, results, work, authority, name: `${agent}-${mode}`, quiet: mode === 'quiet' });
+        const pending = measureSession({ agent, program, results, work, authority, name: `${agent}-${mode}`, quiet: mode === 'quiet' });
+        if (agent === 'claude' && mode === 'factory') claudeFactory = pending;
+        const outcome = await pending;
         const [unit, count] = agent === 'claude'
           ? ['model requests', outcome.requests]
           : ['processes left after quitting', outcome.processes];
@@ -83,6 +97,7 @@ async function main() {
         }
       }));
     }
+    if (wanted.includes('claude')) jobs.push(umbrellaTrial(work, authority, check, claudeFactory));
     await Promise.all(jobs);
     if (wanted.includes('addon')) await addonTrial(work, authority, check);
     summary.versions = {};
@@ -96,6 +111,31 @@ async function main() {
   fs.writeFileSync(path.join(results, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
   for (const c of summary.checks) console.log(`${c.pass ? 'pass' : 'FAIL'}  ${c.name}: ${c.actual} (expected ${c.expected})`);
   process.exitCode = summary.checks.length && summary.checks.every((c) => c.pass) ? 0 : 1;
+}
+
+/**
+ * Each broader switch alone on factory settings, against the factory session
+ * already measured: the usage uploads must be gone or kept as `stops` says.
+ * umbrella.json keeps the requests that stopped, as evidence.
+ */
+async function umbrellaTrial(work, authority, check, factoryRun) {
+  const jobs = [...UMBRELLA.map((u) => ({
+    name: `umbrella-${u.name}`, extra: [{ path: ['env', u.env], raw: JSON.stringify(u.value) }],
+  }))];
+  const measured = await Promise.all(jobs.map((job) => measureSession({
+    agent: 'claude', program: CLAUDE, results, work, authority, name: job.name, extra: job.extra,
+  })));
+  const sessions = measured;
+  const factory = await factoryRun;
+  const uploads = (m) => m.endpoints.filter((e) => UPLOADS.test(e));
+  check('claude factory: usage uploads', 'yes', uploads(factory).length ? 'yes' : 'no');
+  const stopped = {};
+  UMBRELLA.forEach((u, i) => {
+    check(`claude ${u.name}: task done`, 'ok', sessions[i].file);
+    check(`claude ${u.name}: usage uploads`, u.stops ? 'none' : 'yes', uploads(sessions[i]).length ? 'yes' : 'none');
+    stopped[u.name] = factory.endpoints.filter((e) => !sessions[i].endpoints.includes(e));
+  });
+  fs.writeFileSync(path.join(results, 'umbrella.json'), `${JSON.stringify({ factory: factory.endpoints, stopped }, null, 2)}\n`);
 }
 
 /** Does a switch written in settings.json reach the script an add-on runs? */

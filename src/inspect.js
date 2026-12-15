@@ -112,6 +112,10 @@ function layered(action, root, layers, files) {
   return { ...result, root, overrides };
 }
 
+/** Does a value turn the rule's variable on? An empty value never does. */
+const sets = (rule, value) => value !== undefined && String(value) !== ''
+  && (rule.values === 'any' || rule.values.includes(String(value).trim().toLowerCase()));
+
 function actionState(ctx, action, files, managed) {
   const file = files[action.file];
   // Company settings are read from settings files, which this file's switches are not part of.
@@ -126,6 +130,10 @@ function actionState(ctx, action, files, managed) {
     const forced = file.data(['env', action.forcedBy]) ?? ctx.env[action.forcedBy];
     if (forced !== undefined && truthy(forced)) return { state: 'on', note: `forced on by ${action.forcedBy}; this switch has no effect` };
   }
+  // A broader switch that the agent trial showed to stop what this item does.
+  const umbrellas = action.coveredBy ?? [];
+  const byCompany = umbrellas.find((rule) => sets(rule, managed.claude(['env', rule.env])));
+  if (byCompany) return { state: 'off', note: `set by your organization, through ${byCompany.env}`, covered: true };
   if (company !== undefined) {
     return offValue(company) ? { state: 'off', note: 'set by your organization' } : { state: 'on', note: 'kept on by your organization' };
   }
@@ -136,6 +144,13 @@ function actionState(ctx, action, files, managed) {
   if (inEnv && own === undefined && ctx.env[action.path[1]] !== undefined && offValue(ctx.env[action.path[1]])) {
     return { state: 'off', note: 'by a variable in this shell', shellOnly: true };
   }
+  // As for the item's own variable, a value in the settings env replaces the shell's.
+  // An organization's value for the variable replaces the person's, empty or not.
+  const mine = umbrellas.filter((rule) => managed.claude(['env', rule.env]) === undefined);
+  const byFile = mine.find((rule) => sets(rule, file.data(['env', rule.env])));
+  if (byFile) return { state: 'off', note: `already off through ${byFile.env}`, covered: true };
+  const byShell = mine.find((rule) => file.data(['env', rule.env]) === undefined && sets(rule, ctx.env[rule.env]));
+  if (byShell) return { state: 'off', note: `already off through ${byShell.env} in this shell`, shellOnly: true, covered: true };
   return { state: 'on' };
 }
 

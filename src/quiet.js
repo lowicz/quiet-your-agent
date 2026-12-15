@@ -29,8 +29,11 @@ export function plan(ctx, found, { telemetry = false, updates = false }) {
   for (const item of found.actions) {
     const { action } = item;
     if (!groups.has(action.group)) continue;
-    const { note, shellOnly } = item.root;
-    if (!settled(item.root)) {
+    const { note, shellOnly, covered } = item.root;
+    // Off through a broader switch is said, since nothing in the item's own key shows it.
+    if (covered && !shellOnly) {
+      skipped.push(`${action.title}: ${note}`);
+    } else if (!settled(item.root)) {
       if (note && !shellOnly) skipped.push(`${action.title}: ${note}`);
       else planned.push(action);
     }
