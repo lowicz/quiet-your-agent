@@ -99,9 +99,54 @@ by you, in `$XDG_STATE_HOME/quiet-your-agent` or
 `~/.local/state/quiet-your-agent` until you run `undo`.
 
 `scan` writes one thing: its own record of the last result, in that same folder.
+`scan --json`, `scan --check` and `quiet --print` write nothing.
 
 The tool itself never connects to the internet. The list of switches ships inside
 the package.
+
+## For settings kept as code
+
+None of these write a file.
+
+```
+quiet-your-agent scan --json     # the scan as JSON, schema in docs/scan-json.md
+quiet-your-agent scan --check    # exit 1 if any listed item is on
+quiet-your-agent quiet --print   # the keys quiet would write
+```
+
+`scan --json` prints one document with a `schemaVersion` (now `1`). New fields
+can be added to it; a field is removed or changes meaning only with a new
+version. See [docs/scan-json.md](docs/scan-json.md).
+
+`scan --check` prints each item that is on and exits 1, or prints "Nothing
+listed is on." and exits 0. A setting in a file that cannot be read also exits 1,
+since it cannot be shown to be off. Items with no switch are not counted, since
+nothing can turn them off. Every listed item counts, telemetry and updates
+included. `--json --check` prints the JSON and sets the exit code. In CI:
+
+```
+npx quiet-your-agent@latest scan --check
+```
+
+`quiet --print` prints what a real `quiet` run would write now, so a key that is
+already off is left out. It takes `--telemetry`, `--updates` and
+`--disable-addons` as `quiet` does; with no one to ask, an add-on that can only
+be turned off whole is printed only with `--disable-addons`. `--print=FORMAT`
+picks the form:
+
+| Format | Prints |
+| --- | --- |
+| `fragments` (default) | for each file, the fragment to merge in: JSON for Claude Code and the add-on file, TOML for Codex |
+| `json` | one JSON document: each file, its key paths and values, and its fragment as text |
+| `nix` | a home-manager snippet: `programs.claude-code.settings`, `programs.codex.settings` and `home.file` for the add-on file |
+| `managed` | fragments for an organization: `managed-settings.json` and Codex's `managed_config.toml`, in the folders Claude Code and Codex read them from on this system |
+
+Lines that start with `#` in `fragments`, `nix` and `managed` are comments and
+file names. Home Manager makes settings files read-only links, so use its
+snippet instead of running `quiet`, not as well. Files that are not Claude Code's `settings.json` or
+Codex's `config.toml` are left out of `managed`, since an organization cannot
+set them. In `nix`, Claude Code's `.claude.json` is left out as a comment, because
+Claude Code rewrites it itself.
 
 ## Limits
 
