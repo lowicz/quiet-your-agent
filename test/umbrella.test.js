@@ -1,8 +1,8 @@
-// Intent (QUYA-9): an item that Claude Code's own broader switch already turns off
-// is shown off and left alone by quiet, but only the item the agent trial confirmed:
-// usage telemetry stops uploading with CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC set
-// to any non-empty value or DO_NOT_TRACK=1/true, and with neither "0" nor empty for
-// DO_NOT_TRACK, nor an empty value for the first.
+// Intent: an item that Claude Code's own broader switch already turns off is shown off
+// and left alone by quiet, but only the item the agent trial confirmed. Usage telemetry
+// stops uploading with CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC set to any non-empty
+// value, and with DO_NOT_TRACK set to 1 or true; an empty value of the first and
+// DO_NOT_TRACK=0 or false leave it on.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeContext } from '../src/context.js';

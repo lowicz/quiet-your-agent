@@ -73,7 +73,9 @@ Claude Code also has broader switches. On 2.1.347 the trial (`npm run trial`)
 showed that setting `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` to any non-empty
 value, or `DO_NOT_TRACK` to `1` or `true`, stops the usage uploads to
 `api.anthropic.com/api/event_logging` and `/api/eval` that `--telemetry` would
-stop. `DO_NOT_TRACK=0` and an empty value stop nothing. `scan` therefore shows
+stop. The trial checks `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set to `1`, `0` and
+empty, and `DO_NOT_TRACK` set to `1`, `true` and `0`: an empty value and
+`DO_NOT_TRACK=0` stop nothing. `scan` therefore shows
 usage telemetry as off, naming the switch, and `quiet` leaves it alone and says
 why. The same precedence as for every switch applies: your organization's
 value first, then `settings.json` (whose value replaces the shell's), then the
@@ -186,8 +188,7 @@ On Linux the agents run in a network namespace with no way out; on macOS a
 sandbox profile blocks everything but the local machine. Claude Code downloads
 the Shopify add-on before the network is cut. The run takes about five minutes
 and writes its evidence to `trial-results/`. For Claude Code it also runs factory
-settings with only `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, only
-`DO_NOT_TRACK=1` and only `DO_NOT_TRACK=0`, and lists in `umbrella.json` which
+settings with each of those values alone, and lists in `umbrella.json` which
 requests stop.
 
 `npm run trial:addons` runs each listed add-on that sends data, as installed and

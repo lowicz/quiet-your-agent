@@ -101,8 +101,8 @@ export const ACTIONS = [
     group: 'telemetry',
     presence: true,
     // Measured on 2.1.347 (`npm run trial`): with either set, the uploads to
-    // /api/event_logging and /api/eval stop. Any non-empty value of the first
-    // counts, "0" and "false" too; the second is a boolean, so "0" keeps telemetry on.
+    // /api/event_logging and /api/eval stop. The first counts with any non-empty
+    // value, "0" included; DO_NOT_TRACK is a boolean, so "0" keeps telemetry on.
     coveredBy: [
       { env: 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', values: 'any' },
       { env: 'DO_NOT_TRACK', values: ['1', 'true'] },
