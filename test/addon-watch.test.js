@@ -257,6 +257,9 @@ test('an add-on with no switch is worded as such in the pull request and the rec
   const r = { id: 'confidence', from: OLD, to: NEW, verdict: 'same', routine: true, noSwitch: true, summary: measuredSummary(run, true) };
   assert.equal(r.summary, 'as installed: POST telemetry.vercel.com/api/vercel-plugin/v1/events; it has no switch');
   assert.match(body(r), /the add-on has no switch, so only turning it off stops them/);
+  assert.match(body(r), /as installed \(it has no switch to set\)/);
+  assert.doesNotMatch(body(r), /with the author's switch set/);
+  assert.match(body({ ...r, noSwitch: false }), /as installed and with the author's switch set/);
   assert.doesNotMatch(body(r), /the switch still stops them/);
   assert.match(body({ ...r, noSwitch: false }), /the switch still stops them/);
   assert.match(body(r), /GitHub merges it by itself/);

@@ -179,6 +179,10 @@ async function main() {
  */
 async function publishAll(found) {
   const base = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  // The runner starts clean, and -f below clears what an earlier step left there; a person's own edits are never discarded.
+  if (!process.env.GITHUB_ACTIONS && spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).stdout.trim()) {
+    throw new Error('--publish needs a clean working copy: commit or stash your changes first');
+  }
   const failures = [];
   for (const r of found.addons) {
     try {
