@@ -49,7 +49,6 @@ export const SPECS = {
     ],
     off: { DO_NOT_TRACK: '1' },
     hosts: ['firebaselogging-pa.googleapis.com'],
-    settleMs: 6000,
   },
   datadog: {
     id: 'datadog',
