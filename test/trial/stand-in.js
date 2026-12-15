@@ -163,6 +163,8 @@ export async function startStandIn(authority, logFile) {
   const proxy = http.createServer((req, res) => answer(new URL(req.url, 'http://local').hostname, req, res));
   proxy.on('connect', (req, socket) => {
     const host = req.url.split(':')[0];
+    // Logged before the handshake: a client that refuses the certificate still shows where it went.
+    log({ kind: 'connect', host });
     socket.on('error', () => {});
     socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
     const secure = new tls.TLSSocket(socket, {

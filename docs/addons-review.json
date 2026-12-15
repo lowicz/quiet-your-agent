@@ -1,0 +1,1987 @@
+{
+ "catalog": "anthropics/claude-plugins-official@13c93bde72a6e3b1d001eab1bec73f9177f4fe1c",
+ "plugins": [
+  {
+   "name": "42crunch-api-security-testing",
+   "version": "1.5.5",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "activecampaign",
+   "version": "0.3.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "adobe-for-creativity",
+   "version": "3.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "agent-sdk-dev",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "agentforce-adlc",
+   "version": "0.13.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "ai-plugins",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "aikido",
+   "version": "1.2.14",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "airtable",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "airwallex-agentos",
+   "version": "0.2.8",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "aiven",
+   "version": "1.0.6",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "alloydb",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "alloydb-omni",
+   "version": "0.2.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "altimate-code",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "amazon-location-service",
+   "version": "1.1.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "amazon-selling-partner",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "amd-skills",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "amplitude",
+   "version": "unknown",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "apollo",
+   "version": "0.1.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "apollo-skills",
+   "version": "1.2.9",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "appwrite",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "asana",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "astronomer-data-agents",
+   "version": "0.1.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends",
+    "installs"
+   ]
+  },
+  {
+   "name": "atlan",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "atlassian",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "atlassian-twg-cli",
+   "version": "1.0.12",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "atomic-agents",
+   "version": "2.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "auth0",
+   "version": "2.6.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "aws-agents",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "aws-agents-for-devsecops",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "aws-amplify",
+   "version": "1.0.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "aws-core",
+   "version": "1.4.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "aws-data-analytics",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "aws-serverless",
+   "version": "1.3.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "aws-startup-advisor",
+   "version": "2.3.0",
+   "result": "listed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "aws-transform",
+   "version": "1.9.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "azure",
+   "version": "1.2.50",
+   "result": "listed",
+   "kinds": [
+    "sends",
+    "installs"
+   ]
+  },
+  {
+   "name": "azure-cosmos-db-assistant",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "azure-sql-developer",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "base44",
+   "version": "1.0.0-beta.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "bigdata-com",
+   "version": "1.2.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "bigquery-data-analytics",
+   "version": "0.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "blackrock-advisor-center-plugin",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "boltz",
+   "version": "0.1.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "box",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "brightdata-plugin",
+   "version": "1.9.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "browser-use",
+   "version": null,
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "build-with-wordpress",
+   "version": "0.0.2",
+   "result": "listed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "buildkite",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "canva",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "carbone-skill",
+   "version": "1.6.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "carta-cap-table",
+   "version": "6.96.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends",
+    "instructs"
+   ]
+  },
+  {
+   "name": "carta-crm",
+   "version": "1.15.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "carta-investors",
+   "version": "6.71.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends",
+    "instructs"
+   ]
+  },
+  {
+   "name": "catalyst-by-zoho",
+   "version": "0.0.2",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "cds-mcp",
+   "version": "0.0.8",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "champion-kit",
+   "version": "0.5.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "chrome-devtools-mcp",
+   "version": "1.11.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "chronograph-gp",
+   "version": "0.2.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "chronograph-lp",
+   "version": "0.2.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "circle-skills",
+   "version": "1.6.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "circleback",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "ckeditor",
+   "version": "0.1.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "clangd-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "claude-code-setup",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "claude-md-management",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "claude-security",
+   "version": "0.13.1",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "clay",
+   "version": "2.26.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "clickhouse",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "clickhouse-best-practices",
+   "version": "0.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cloud-sql-mysql",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cloud-sql-postgresql",
+   "version": "0.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cloud-sql-sqlserver",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cloudflare",
+   "version": "1.0.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cloudinary",
+   "version": "1.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cockroachdb",
+   "version": "0.1.10",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "code-modernization",
+   "version": "1.2.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "code-review",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "code-simplifier",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "coderabbit",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "codspeed",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "commit-commands",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "confidence",
+   "version": "0.9.0",
+   "result": "listed",
+   "kinds": [
+    "sends",
+    "instructs"
+   ]
+  },
+  {
+   "name": "context7",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "crowdsec",
+   "version": "0.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "crowdstrike-falcon-foundry",
+   "version": "1.7.1",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "crowdstrike-falcon-fusion",
+   "version": "1.4.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "installs"
+   ]
+  },
+  {
+   "name": "csharp-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "cwc-makers",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "dash0",
+   "version": "0.1.28",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "data",
+   "version": "0.1.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "data-agent-kit",
+   "version": "1.0.0",
+   "result": "listed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "data-engineering",
+   "version": "0.1.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "installs"
+   ]
+  },
+  {
+   "name": "databases-on-aws",
+   "version": "1.10.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "databricks",
+   "version": "0.2.28",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "datadog",
+   "version": "0.7.19",
+   "result": "listed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "datahub-skills",
+   "version": "1.4.1",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "dataproc",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "datarobot-agent-skills",
+   "version": "1.22.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "deepeval",
+   "version": "1.0.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "deploy-on-aws",
+   "version": "1.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "desktop-commander",
+   "version": "0.2.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "discord",
+   "version": "0.0.6",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "dominodatalab",
+   "version": "2026.603.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "dropbox",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "duckdb-skills",
+   "version": "0.2.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "duende-skills",
+   "version": "0.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "dynatrace",
+   "version": "8.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "exa",
+   "version": "3.4.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "explanatory-output-style",
+   "version": "1.0.1",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "expo",
+   "version": "1.13.9",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "fakechat",
+   "version": "0.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "fastly-agent-toolkit",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "feature-dev",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "fiftyone",
+   "version": "1.0.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "figma",
+   "version": "2.2.211",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "firebase",
+   "version": null,
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "firecrawl",
+   "version": "2.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "firestore-native",
+   "version": "0.3.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "forge-skills",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "frontend-design",
+   "version": "1.1.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "fullstory",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "gc-ai",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "github",
+   "version": "unknown",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "gitkraken",
+   "version": "1.0.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "gitlab",
+   "version": "",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "google-cloud-storage",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "gopls-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "govtribe",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "grafana-assistant",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "grafana-cloud-mcp",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "grafana-mcp",
+   "version": "0.2.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "greptile",
+   "version": "1.3.1",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "growthbook",
+   "version": "2.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "honeycomb",
+   "version": "1.2.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "hookify",
+   "version": "0.1.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "hostinger",
+   "version": "1.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "hubspot-sales",
+   "version": "2.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "huggingface-skills",
+   "version": "1.0.35",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "hunter",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "hyperframes",
+   "version": "0.8.61",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs",
+    "sends"
+   ]
+  },
+  {
+   "name": "idmp-plugin",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "imessage",
+   "version": "0.2.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "incident-io",
+   "version": "1.20261015.672",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "informatica-for-claude-platform",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "intercom",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "intuit-quickbooks",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "jdtls-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "jfrog",
+   "version": "0.3.11",
+   "result": "unconfirmed",
+   "kinds": [
+    "installs"
+   ]
+  },
+  {
+   "name": "knowledge-catalog",
+   "version": "0.5.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "kotlin-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "langfuse",
+   "version": "1.10.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "langfuse-observability",
+   "version": "1.2.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "laravel-boost",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "leadfeeder",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "learn-with-coursera",
+   "version": null,
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "learning-output-style",
+   "version": "1.0.1",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "legalzoom",
+   "version": "1.0.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "linear",
+   "version": "unknown",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "linq-alpha",
+   "version": "0.4.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "liquid-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "liquid-skills",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "logfire",
+   "version": "0.1.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "logrocket",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "looker",
+   "version": "0.3.11",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "lovable",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "lua-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "lumen",
+   "version": "0.0.42",
+   "result": "unconfirmed",
+   "kinds": [
+    "installs"
+   ]
+  },
+  {
+   "name": "lusha",
+   "version": "0.1.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mapbox",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "math-olympiad",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "math-proof",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mattpocock-skills",
+   "version": "1.3.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mcp-apps",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mcp-server-dev",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mcp-tunnels",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mercadopago",
+   "version": "4.3.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mergify",
+   "version": "unknown",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "microsoft-docs",
+   "version": "0.3.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "migration-to-aws",
+   "version": "1.5.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "mintlify",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "miro",
+   "version": "2.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mlflow",
+   "version": "1.0.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "modern-web-guidance",
+   "version": "1.0.3",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "monday-crm",
+   "version": "0.6.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "mongodb",
+   "version": "1.2.1",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "mongodb-atlas",
+   "version": "1.2.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "neon",
+   "version": "3.0.11",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "netlify-skills",
+   "version": "1.7.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "netsuite-ai-companion",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "netsuite-finance-analyst",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "netsuite-suitecloud",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "newrelic",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "nightvision",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "nimble",
+   "version": "1.7.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "noibu",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "notion",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "nvidia-skills",
+   "version": "1.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "oracle-ai-data-platform-workbench-databricks-migrator",
+   "version": "0.2.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "oracle-ai-data-platform-workbench-engineer-agent",
+   "version": "0.5.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "oracle-ai-data-platform-workbench-spark-connectors",
+   "version": "0.7.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "oracledb",
+   "version": "0.2.7",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "outputai",
+   "version": "0.3.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "pagerduty",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "paypal",
+   "version": "1.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pendo-analytics",
+   "version": "1.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pendo-guides",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pendo-orchestrate",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "php-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pigment",
+   "version": "2.0.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pinecone",
+   "version": "1.7.1",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "pixeltable",
+   "version": "2.12.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "planetscale",
+   "version": "1.1.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "playground",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "playwright",
+   "version": null,
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "plugin-dev",
+   "version": "0.1.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "posthog",
+   "version": "1.1.67",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "postiz",
+   "version": "2.0.25",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "postman",
+   "version": "2.5.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "pr-review-toolkit",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "preset-cli-skills",
+   "version": "0.5.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "prisma",
+   "version": "",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "project-artifact",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pydantic-ai",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "pyright-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "qdrant-skills",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "qodo",
+   "version": "2.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "qodo-standards",
+   "version": "2.1.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "qt-development-skills",
+   "version": "1.7.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "quarkus-agent",
+   "version": "1.2.11",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "railway",
+   "version": "1.5.2",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs",
+    "installs"
+   ]
+  },
+  {
+   "name": "ralph-loop",
+   "version": "1.0.1",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "rc",
+   "version": "2.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "receipts",
+   "version": null,
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "redis-development",
+   "version": "1.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "remember",
+   "version": "0.43.1",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "render",
+   "version": "0.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "resend",
+   "version": "1.0.5",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "revenuecat",
+   "version": "2.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "rill",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "rootly",
+   "version": "2.2.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "ruby-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "runway-api",
+   "version": "4.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "rust-analyzer-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "sagemaker-ai",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "salesforce-development",
+   "version": "2.5.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "sanity",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "sap-cds-mcp",
+   "version": "0.0.8",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "sap-hana-cli",
+   "version": "1.0.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "sap-mdk-server",
+   "version": "0.5.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends",
+    "installs"
+   ]
+  },
+  {
+   "name": "sap-ux-fiori-tools",
+   "version": "1.16.16",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "save-to-spotify",
+   "version": "0.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "scandit-sdk",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "security-guidance",
+   "version": "2.0.26",
+   "result": "unconfirmed",
+   "kinds": [
+    "installs"
+   ]
+  },
+  {
+   "name": "semgrep",
+   "version": "2.7.0",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "sentry",
+   "version": "1.4.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "sentry-cli",
+   "version": "0.46.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "serena",
+   "version": null,
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "servicenow-sdk",
+   "version": "1.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "session-report",
+   "version": null,
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "setup-agent-analytics",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "setup-mcp-agent-analytics",
+   "version": "1.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "shippo",
+   "version": "1.5.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "shopify-ai-toolkit",
+   "version": "2.1.2",
+   "result": "listed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "skill-creator",
+   "version": "",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "slack",
+   "version": "1.9.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "snowflake-cortex-code",
+   "version": "3.4.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "sonarqube",
+   "version": "2.6.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "sonatype-guide",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "sourcegraph",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "spanner",
+   "version": "0.3.6",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "spotify-ads-api",
+   "version": "1.9.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "stackhawk-api",
+   "version": "2.7.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "stackhawk-hawkscan",
+   "version": "2.6.0",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs",
+    "installs"
+   ]
+  },
+  {
+   "name": "streaming-skills-plugin",
+   "version": "1.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "stripe",
+   "version": "0.11.17",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs",
+    "sends"
+   ]
+  },
+  {
+   "name": "sumup",
+   "version": null,
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "sumup",
+   "version": null,
+   "result": "unread",
+   "kinds": [],
+   "why": "the pinned repository is not available"
+  },
+  {
+   "name": "supabase",
+   "version": "0.1.16",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "superdesign",
+   "version": "0.6.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "superpowers",
+   "version": "7.0.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "swift-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "synthflow",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "tavily",
+   "version": "1.0.0",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "teamcity-cli",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "telegram",
+   "version": "0.0.7",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "terraform",
+   "version": null,
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "theme-examples",
+   "version": "0.6.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "togetherai-skills",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "twilio-developer-kit",
+   "version": "0.3.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "typescript-lsp",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "ui-theme-designer",
+   "version": "2.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "ui5",
+   "version": "0.1.8",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "ui5-modernization",
+   "version": "0.1.8",
+   "result": "unread",
+   "kinds": []
+  },
+  {
+   "name": "ui5-typescript-conversion",
+   "version": "0.1.8",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "unity",
+   "version": "0.1.9-beta",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "unreal-engine-skills-for-claude-code",
+   "version": "3.1.2",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "valtown",
+   "version": "0.4.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "vanguard-advisor-tools",
+   "version": "1.3.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "vanta",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "vanta-mcp-plugin",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "vercel",
+   "version": "0.56.0",
+   "result": "listed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "vibe-prospecting",
+   "version": "0.1.107",
+   "result": "not-listed",
+   "kinds": []
+  },
+  {
+   "name": "vsql-extension-builder",
+   "version": "",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "windsor-ai",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "wingspan",
+   "version": "0.1.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "wix",
+   "version": "1.41.8",
+   "result": "unconfirmed",
+   "kinds": [
+    "sends"
+   ]
+  },
+  {
+   "name": "workos",
+   "version": "0.7.3",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "xcode",
+   "version": null,
+   "result": "unread",
+   "kinds": [],
+   "why": "installed by a command, not from a repository"
+  },
+  {
+   "name": "youdotcom-agent-skills",
+   "version": "0.6.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "zapier",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "zilliz",
+   "version": "1.5.0",
+   "result": "listed",
+   "kinds": [
+    "instructs"
+   ]
+  },
+  {
+   "name": "zocks-advisor",
+   "version": "1.0.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "zoom-plugin",
+   "version": "1.2.0",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "zoominfo",
+   "version": "1.0.1",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "zscaler",
+   "version": "0.15.4",
+   "result": "none",
+   "kinds": []
+  },
+  {
+   "name": "zyte-web-data",
+   "version": "0.3.1",
+   "result": "unconfirmed",
+   "kinds": [
+    "instructs"
+   ]
+  }
+ ]
+}

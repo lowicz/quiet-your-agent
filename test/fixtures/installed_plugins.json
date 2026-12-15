@@ -70,6 +70,62 @@
           "sourceIsExternal": true
         }
       }
+    ],
+    "datadog@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/datadog/0.7.19",
+        "version": "0.7.19",
+        "installedAt": "2026-12-15T05:36:54.814Z",
+        "lastUpdated": "2026-12-15T05:36:54.814Z",
+        "gitCommitSha": "a1603119c813f528b2d925a0ccadd73bf930550b",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "build-with-wordpress@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/build-with-wordpress/0.0.2",
+        "version": "0.0.2",
+        "installedAt": "2026-12-15T05:36:56.263Z",
+        "lastUpdated": "2026-12-15T05:36:56.263Z",
+        "gitCommitSha": "052ca970df2c577d7c651e784935186ff93e6779",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "confidence@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/confidence/0.9.0",
+        "version": "0.9.0",
+        "installedAt": "2026-12-15T05:36:58.642Z",
+        "lastUpdated": "2026-12-15T05:36:58.642Z",
+        "gitCommitSha": "f416826fde819978ab90f1d7ae27513667aa5d0f",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "zilliz@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/zilliz/35c86c000c91",
+        "version": "35c86c000c91",
+        "installedAt": "2026-12-15T05:37:03.419Z",
+        "lastUpdated": "2026-12-15T05:37:03.419Z",
+        "gitCommitSha": "35c86c000c91abb35f3eeed5cca15ebd69cba4d5",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
     ]
   }
 }

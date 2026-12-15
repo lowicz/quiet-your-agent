@@ -16,7 +16,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "trial": "node test/trial/trial.js"
+    "trial": "node test/trial/trial.js",
+    "trial:addons": "node test/trial/addons.js"
   },
   "repository": {
     "type": "git",

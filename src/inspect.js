@@ -1,7 +1,7 @@
 // Reads the current state of every action. Nothing here writes.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ACTIONS, ADDONS, AGENTS } from './catalog.js';
+import { ACTIONS, ADDONS, AGENTS, commitOf } from './catalog.js';
 import { findAgent } from './context.js';
 import { load } from './files.js';
 import { Unreadable } from './json-doc.js';
@@ -109,7 +109,7 @@ function readAddons(ctx, files, managed) {
       if (!records.length) continue;
       const record = records.find((r) => r.scope === 'user') ?? records[0];
       const version = readJson(path.join(record.installPath ?? '', '.claude-plugin', 'plugin.json'))?.version ?? record.version ?? null;
-      found.push({ addon, key, version, projectOnly: !records.some((r) => r.scope === 'user'), ...addonState(ctx, addon, key, files, managed) });
+      found.push({ addon, key, version, sameCommit: record.gitCommitSha === commitOf(addon), projectOnly: !records.some((r) => r.scope === 'user'), ...addonState(ctx, addon, key, files, managed) });
     }
   }
   return found;

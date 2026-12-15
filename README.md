@@ -26,14 +26,15 @@ node bin/quiet-your-agent.js scan
   tips, idle and precomputed compaction, and feedback drafts.
 - Codex: the background server, tool suggestions, setup wizards, pets, the
   recap and tooltips.
-- Five Claude Code add-ons from the official catalog, when they are installed:
-  `shopify-ai-toolkit`, `aws-startup-advisor`, `vercel`, `data-agent-kit` and
-  `azure`.
+- Nine Claude Code add-ons from the official catalog, when they are installed:
+  `shopify-ai-toolkit`, `aws-startup-advisor`, `vercel`, `data-agent-kit`,
+  `azure`, `datadog`, `build-with-wordpress`, `confidence` and `zilliz`. The
+  [report](docs/addons.md) covers all 316 add-ons in the catalog.
 
 `scan` says for each one what was measured and what was not. For Claude Code and
-Codex a cost is shown only where a measurement produced one. Of the add-ons, the
-cost of the Shopify one was measured; the other four describe what their code
-does and are marked as read, not measured. `scan` also lists what changed since your last
+Codex a cost is shown only where a measurement produced one. Of the add-ons, six
+sent data when run offline, `azure` ran its hook offline, and `scan` shows each one's code at the pinned
+version; the two that only add instructions are marked as read. `scan` also lists what changed since your last
 `scan`, such as a new add-on or a switch that is on again.
 
 ## What quiet writes
@@ -81,8 +82,8 @@ the package.
 - No switch was found for the Codex session title request or for its download of
   announcements.
 - Switches the measured session did not set off are listed without a cost.
-- Of the add-ons, only the Shopify one was run. The others are described from
-  their code at the version shown.
+- Of the add-ons, `aws-startup-advisor` and `zilliz` were read, not run. For
+  `azure` the hook was run but not the npm package that uploads.
 - A Codex profile, a command line option or a project's own settings can
   override what `scan` reports.
 - Company settings are read from managed settings files only, not from a macOS
@@ -100,3 +101,7 @@ On Linux the agents run in a network namespace with no way out; on macOS a
 sandbox profile blocks everything but the local machine. Claude Code downloads
 the Shopify add-on before the network is cut. The run takes about five minutes
 and writes its evidence to `trial-results/`.
+
+`npm run trial:addons` runs each listed add-on that sends data, as installed and
+with its switch set, offline on Linux, and checks what reached a stand-in
+server. It fetches the pinned code with `git` before the network is cut.

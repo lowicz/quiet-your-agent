@@ -69,13 +69,15 @@ export function scan(ctx, out) {
   if (found.agents.claude.present) {
     out(`Add-ons (${found.addons.length} of ${ADDONS.length} listed ones installed)`);
     for (const item of found.addons) {
-      const { addon, state, note, version, projectOnly } = item;
+      const { addon, state, note, version, projectOnly, sameCommit } = item;
       const off = addonSwitch(item);
       out(`  ${mark(state)} ${addon.id}: ${addon.title}${note ? ` (${note})` : ''}`);
       out(`            cost: ${addon.cost}; ${addon.disclosed}`);
       out(`            switch: ${off.wholeAddon ? `turn off the whole add-on (${show(off.path, off.raw)})` : show(off.path, off.raw)}`);
       out(`            ${addon.how}: ${addon.version}, ${DATE}`);
-      if (version !== addon.version) out(`            not checked: you have version ${version ?? 'unknown'}`);
+      out(`            code: ${addon.code}`);
+      // The same commit is the same code, whatever the manifest calls its version.
+      if (version !== addon.version && !sameCommit) out(`            not checked: you have version ${version ?? 'unknown'}`);
       if (projectOnly) out('            installed for a project only; its settings are not touched');
     }
     out('');
