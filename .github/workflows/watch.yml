@@ -71,6 +71,11 @@ jobs:
               # A proposal branch must start from the default branch each time.
               git checkout -q "${GITHUB_REF_NAME}"
               node watch/watch.js run "$agent" "${args[@]}" --results "$RUNNER_TEMP/watch/$agent"
+              if [ "$agent" = claude ] && [ -z "$TO" ]; then
+                # People on Claude Code's stable channel run an older version than latest.
+                git checkout -q "${GITHUB_REF_NAME}"
+                node watch/watch.js run claude --channel stable "${args[@]}" --results "$RUNNER_TEMP/watch/claude-stable"
+              fi
             fi
           done
       # A merge made with the workflow token starts no workflow, so ask for the release.

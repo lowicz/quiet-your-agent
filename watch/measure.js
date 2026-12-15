@@ -7,9 +7,12 @@ import { fileURLToPath } from 'node:url';
 const PACKAGES = { claude: '@anthropic-ai/claude-code', codex: '@openai/codex' };
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export function latestVersion(agent) {
-  return execFileSync('npm', ['view', PACKAGES[agent], 'dist-tags.latest'], { encoding: 'utf8' }).trim();
+/** The version a release channel (an npm dist-tag) points at, or '' when the package has no such tag. */
+export function channelVersion(agent, tag) {
+  return execFileSync('npm', ['view', PACKAGES[agent], `dist-tags.${tag}`], { encoding: 'utf8' }).trim();
 }
+
+export const latestVersion = (agent) => channelVersion(agent, 'latest');
 
 /** Installs one version into a folder of its own and returns the path of its program. */
 export function install(agent, version, dir) {

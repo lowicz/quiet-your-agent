@@ -15,7 +15,8 @@ import {
   claudeChangelogNotes, claudeSettings, claudeVariables, codexFeatureSwitches, codexFeatures, codexSchemaSwitches,
 } from '../watch/sources.js';
 import { baseline, consensus, tryCandidates } from '../watch/trial.js';
-import { compareVersions } from '../watch/versions.js';
+import { withChecked } from '../watch/state.js';
+import { compareVersions, stableToMeasure } from '../watch/versions.js';
 
 const fixture = (name) => fs.readFileSync(new URL(`./fixtures/watch/${name}`, import.meta.url), 'utf8');
 const session = (over = {}) => ({ requests: 5, processes: 0, diskMb: 0, endpoints: ['GET raw.githubusercontent.com/openai/codex/main/announcement_tip.toml'], file: 'ok', ...over });
@@ -246,5 +247,40 @@ test('scan names a version the watch checked, and still flags one it did not', (
   ctx.checked = () => [{ version: '2.1.348', date: '2026-12-16', summary: 'same result as 2.1.347' }];
   scan(ctx, (line) => lines.push(line));
   assert.ok(lines.includes('  checked on 2026-12-16: same result as 2.1.347'));
+  assert.ok(!lines.some((l) => l.startsWith('  not measured')));
+});
+
+// Intent: people on Claude Code's stable channel (2.1.345 while latest is 2.1.347) are told
+// what was measured on their version, not "not measured".
+test('the stable version is measured only when it exists and the list does not hold it', () => {
+  const checked = [{ version: '2.1.347' }];
+  assert.equal(stableToMeasure('2.1.345', { recorded: '2.1.347', checked }), true);
+  assert.equal(stableToMeasure('2.1.345', { recorded: '2.1.347', checked: [...checked, { version: '2.1.345' }] }), false, 'already measured');
+  assert.equal(stableToMeasure('2.1.347', { recorded: '2.1.347', checked }), false, 'stable is the newest version');
+  assert.equal(stableToMeasure('', { recorded: '2.1.347', checked }), false, 'no stable tag');
+  assert.equal(stableToMeasure('2.1.345-beta.1', { recorded: '2.1.347', checked }), false, 'only releases');
+});
+
+test('the list keeps the measured versions of both channels, once each, oldest first', () => {
+  const latest = { version: '2.1.347', date: '2026-12-15', summary: 'the version the list was measured on' };
+  const stable = { version: '2.1.345', date: '2026-12-16', summary: 'same result as 2.1.347 (stable channel)' };
+  const both = withChecked([latest], stable);
+  assert.deepEqual(both.map((c) => c.version), ['2.1.345', '2.1.347']);
+  const next = withChecked(both, { version: '2.1.348', date: '2026-12-17', summary: 'x' });
+  assert.deepEqual(next.map((c) => c.version), ['2.1.345', '2.1.347', '2.1.348'], 'a new latest does not push the stable version out');
+  assert.equal(withChecked(next, { ...stable, summary: 'again' }).filter((c) => c.version === '2.1.345').length, 1);
+});
+
+test('a stable measurement says so in its commit and in what scan prints', (t) => {
+  const result = { agent: 'claude', channel: 'stable', from: '2.1.347', to: '2.1.345', verdict: 'unchanged', lines: [] };
+  assert.equal(title(result), 'chore(watch): Claude Code 2.1.345 (stable channel) measured');
+  assert.equal(summary(result), 'same result as 2.1.347 (stable channel)');
+  const box = sandbox(t, { '.claude/settings.json': '{}\n' });
+  fs.writeFileSync(path.join(box.home, 'bin/claude'), '#!/bin/sh\necho "2.1.345 (Claude Code)"\n', { mode: 0o755 });
+  const ctx = makeContext(box.env, 'linux');
+  ctx.checked = () => [{ version: '2.1.345', date: '2026-12-16', summary: summary(result) }];
+  const lines = [];
+  scan(ctx, (line) => lines.push(line));
+  assert.ok(lines.includes('  checked on 2026-12-16: same result as 2.1.347 (stable channel)'));
   assert.ok(!lines.some((l) => l.startsWith('  not measured')));
 });
