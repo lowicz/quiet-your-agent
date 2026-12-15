@@ -36,12 +36,35 @@ export function load(file, doc) {
   return { exists: true, bytes, text };
 }
 
+/**
+ * A file is replaced by a new one made next to it, so that folder must be
+ * writable. A link into a read-only store (Nix and the like) fails that way.
+ */
+export function assertReplaceable(file) {
+  const target = realTarget(file);
+  const dir = path.dirname(target);
+  if (!fs.existsSync(dir)) return;
+  try {
+    fs.accessSync(dir, fs.constants.W_OK);
+  } catch {
+    const what = target === file ? `its folder ${dir} is read-only` : `it is a link to ${target}, in a read-only folder (a store such as Nix's)`;
+    throw new Unreadable(`${what}, so it cannot be replaced; "quiet-your-agent scan" lists each switch to set by hand`);
+  }
+}
+
+/** Whether the owner cannot write the file, which someone may have set on purpose. */
+export function lockedFile(file) {
+  const stat = fs.statSync(realTarget(file), { throwIfNoEntry: false });
+  return Boolean(stat && !(stat.mode & 0o200));
+}
+
 /** Replaces the file in one step, keeping its permissions; a new file is for its owner only. */
 export function writeAtomic(file, bytes) {
   const target = realTarget(file);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const mode = fs.statSync(target, { throwIfNoEntry: false })?.mode ?? 0o600;
   const temp = `${target}.qya-${process.pid}`;
+  assertReplaceable(file);
   try {
     fs.writeFileSync(temp, bytes, { flag: 'wx', mode: mode & 0o777 });
     fs.chmodSync(temp, mode & 0o777);

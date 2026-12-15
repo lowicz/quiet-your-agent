@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ACTIONS, ADDONS, AGENTS, commitOf } from './catalog.js';
 import { findAgent } from './context.js';
 import { load } from './files.js';
-import { Unreadable } from './json-doc.js';
+import { Unreadable, jsonDoc } from './json-doc.js';
 import { tomlDoc } from './toml-doc.js';
 
 const readJson = (file) => {
@@ -62,7 +62,7 @@ function readFiles(ctx) {
       for (const table of loaded.exists ? TABLES[name] : []) {
         const value = doc.get(loaded.text, [table])?.value;
         if (value !== undefined && (value === null || typeof value !== 'object' || Array.isArray(value))) {
-          throw new Unreadable(`"${table}" is not a table`);
+          throw new Unreadable(`"${table}" is not ${doc === jsonDoc ? 'an object' : 'a table'}`);
         }
       }
       files[name] = { ...loaded, path: file, doc, data: (keys) => (loaded.exists ? doc.get(loaded.text, keys)?.value : undefined) };

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 // checked, and the switches it added after measuring them.
 // A switch's `cost` is only filled from a measurement, and says so when there is
 // none. An add-on's `how` says whether its cost was measured or read in its code.
-export const DATE = '2026-12-14';
+export const DATE = '2026-12-15';
 export const MEASURED_PLATFORMS = ['linux', 'darwin'];
 export const AGENTS = {
   claude: { name: 'Claude Code', command: 'claude', version: '2.1.347' },

@@ -179,7 +179,7 @@ test('asked at the prompt, a whole add-on can be refused while the rest is writt
 test('scan names cost, state, switch, version and date, then what is new', async (t) => {
   const box = home(t);
   const first = ok(await box.run(['scan']));
-  assert.match(first, /\[on\] +Next-prompt suggestions\n +cost: 3 model requests.*\n +switch: promptSuggestionEnabled = false\n +measured: 2\.1\.347, 2026-12-14/);
+  assert.match(first, /\[on\] +Next-prompt suggestions\n +cost: 3 model requests.*\n +switch: promptSuggestionEnabled = false\n +measured: 2\.1\.347, 2026-12-15/);
   assert.match(first, /Session title written by a model\n +cost: 1 model request.*\n +switch: none found/);
   assert.match(first, /this is the first one/);
   ok(await box.run(['quiet', '--yes']));
@@ -231,18 +231,18 @@ test('what a company sets for an add-on wins over the person\'s file', (t) => {
 });
 
 // Intent: only the file that cannot be read is refused, and it is named.
-for (const [name, file, text, other] of [
-  ['"env": null in the Claude settings', '.claude/settings.json', '{"env": null}\n', '.codex/config.toml'],
-  ['features = 3 in the Codex config', '.codex/config.toml', 'features = 3\n', '.claude/settings.json'],
+for (const [name, file, text, other, noun] of [
+  ['"env": null in the Claude settings', '.claude/settings.json', '{"env": null}\n', '.codex/config.toml', 'an object'],
+  ['features = 3 in the Codex config', '.codex/config.toml', 'features = 3\n', '.claude/settings.json', 'a table'],
 ]) {
   test(`${name} stops that file alone`, async (t) => {
     const box = home(t);
     box.write(file, text);
     const before = box.read(other);
-    assert.match(ok(await box.run(['scan'])), /cannot read the settings file: "(env|features)" is not a table/);
+    assert.match(ok(await box.run(['scan'])), new RegExp(`cannot read the settings file: "(env|features)" is not ${noun}`));
     const { code, output } = await box.run(['quiet', '--yes']);
     assert.equal(code, 1);
-    assert.match(output, new RegExp(`Refusing to write .*${file.split('/')[1]}: "(env|features)" is not a table`));
+    assert.match(output, new RegExp(`Refusing to write .*${file.split('/')[1]}: "(env|features)" is not ${noun}`));
     assert.equal(box.read(file), text);
     assert.notEqual(box.read(other), before);
   });
@@ -315,4 +315,81 @@ test('a variable in this shell alone does not stop quiet writing the setting', a
   ok(await box.run(['quiet', '--yes', '--telemetry'], { extra }));
   assert.equal(settingsOf(box).env.DISABLE_TELEMETRY, '1');
   assert.equal(settingsOf(box).env.OPT_OUT_INSTRUMENTATION, 'true');
+});
+
+// Intent: ten small defects found on 1.0.0 (QUYA-9), one test each where it is code.
+test('scan tells where data-agent-kit\'s own switch is written', async (t) => {
+  const box = home(t);
+  installAddons(box, ['data-agent-kit']);
+  assert.match(ok(await box.run(['scan'])), new RegExp(`switch: enableTelemetry = false in ${box.file('.data_agent_kit/config.json')}\\n`));
+});
+
+test('scan on a state folder it cannot write still prints, warns and exits 0', async (t) => {
+  const box = home(t);
+  fs.mkdirSync(box.file('state/quiet-your-agent'), { recursive: true });
+  fs.chmodSync(box.file('state/quiet-your-agent'), 0o500);
+  const { code, output } = await box.run(['scan'], { extra: { XDG_STATE_HOME: box.file('state') } });
+  fs.chmodSync(box.file('state/quiet-your-agent'), 0o700);
+  assert.equal(code, 0, output);
+  assert.match(output, /Warning: could not save the record that the next scan compares with \(the folder is read-only\): .*quiet-your-agent\./);
+  assert.doesNotMatch(output, /Stopped/);
+});
+
+test('scan creates the state folder for its owner only', async (t) => {
+  const box = home(t);
+  ok(await box.run(['scan']));
+  assert.equal(fs.statSync(box.file('.local/state/quiet-your-agent')).mode & 0o777, 0o700);
+});
+
+for (const [name, text, pattern] of [
+  ['not JSON', 'garbage', /undo\.json cannot be read \(.*\)\. It is only the list of what quiet changed\. If you do not need to undo, delete it/],
+  ['a record of the wrong shape', '{"runs":[{"files":3}]}', /undo\.json is not a record this tool wrote\. It is only the list/],
+]) {
+  test(`an undo record that is ${name} is named with a way out`, async (t) => {
+    const box = home(t);
+    box.write('.local/state/quiet-your-agent/undo.json', text);
+    const { code, output } = await box.run(['undo']);
+    assert.equal(code, 1);
+    assert.match(output, pattern);
+    assert.doesNotMatch(output, /iterable|^Stopped: Unexpected/);
+  });
+}
+
+test('a settings file locked read-only is replaced with a note, keeping its mode', async (t) => {
+  const box = home(t);
+  fs.chmodSync(box.file('.claude/settings.json'), 0o444);
+  const output = ok(await box.run(['quiet', '--yes']));
+  assert.match(output, /Note: this file is read-only\. It will be replaced and stay read-only; someone may have locked it on purpose\./);
+  assert.equal(fs.statSync(box.file('.claude/settings.json')).mode & 0o777, 0o444);
+  assert.equal(settingsOf(box).promptSuggestionEnabled, false);
+});
+
+test('a settings link into a read-only folder is refused with a plain reason', async (t) => {
+  const box = home(t);
+  box.write('store/settings.json', SETTINGS);
+  fs.rmSync(box.file('.claude/settings.json'));
+  fs.symlinkSync(box.file('store/settings.json'), box.file('.claude/settings.json'));
+  fs.chmodSync(box.file('store'), 0o500);
+  const { code, output } = await box.run(['quiet', '--yes']);
+  fs.chmodSync(box.file('store'), 0o700);
+  assert.equal(code, 1);
+  assert.match(output, /Refusing to write .*settings\.json: it is a link to .*store\/settings\.json, in a read-only folder \(a store such as Nix's\), so it cannot be replaced; "quiet-your-agent scan" lists each switch/);
+  assert.doesNotMatch(output, /EACCES|\.qya-\d/);
+  assert.equal(box.read('store/settings.json'), SETTINGS);
+});
+
+test('undo from another folder with a relative CLAUDE_CONFIG_DIR gives the full path to use', async (t) => {
+  const box = home(t);
+  const cwd = process.cwd();
+  t.after(() => process.chdir(cwd));
+  process.chdir(box.home);
+  const rel = { CLAUDE_CONFIG_DIR: '.claude' };
+  ok(await box.run(['quiet', '--yes'], { extra: rel }));
+  const journal = JSON.parse(box.read('.local/state/quiet-your-agent/undo.json'));
+  assert.ok(journal.runs[0].files.every((f) => f.path.startsWith('/')));
+  fs.mkdirSync(box.file('elsewhere'));
+  process.chdir(box.file('elsewhere'));
+  const output = ok(await box.run(['undo'], { extra: rel }));
+  assert.ok(output.includes(`Run undo with CLAUDE_CONFIG_DIR=${box.file('.claude')} (the full path).`), output);
+  assert.doesNotMatch(output, /same CLAUDE_CONFIG_DIR/);
 });

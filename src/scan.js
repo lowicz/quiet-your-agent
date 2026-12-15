@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH, checkedVersions } from './catalog.js';
 import { sha, writeAtomic } from './files.js';
+import { ensureStateDir } from './journal.js';
 import { addonSwitch, inspect } from './inspect.js';
+import { Unreadable } from './json-doc.js';
 
 const GROUP_NOTE = { telemetry: '  [only with --telemetry]', updates: '  [only with --updates]' };
 const show = (keys, raw) => `${keys.join('.')} = ${raw}`;
@@ -78,7 +80,9 @@ export function scan(ctx, out) {
       const off = addonSwitch(item);
       out(`  ${mark(state)} ${addon.id}: ${addon.title}${note ? ` (${note})` : ''}`);
       out(`            cost: ${addon.cost}; ${addon.disclosed}`);
-      out(`            switch: ${off.wholeAddon ? `turn off the whole add-on (${show(off.path, off.raw)})` : show(off.path, off.raw)}`);
+      // This add-on reads its own file, not the settings file named above.
+      const where = off.file === 'dak' ? ` in ${found.files.dak.path}` : '';
+      out(`            switch: ${off.wholeAddon ? `turn off the whole add-on (${show(off.path, off.raw)})` : show(off.path, off.raw)}${where}`);
       out(`            ${addon.how}: ${addon.version}, ${DATE}`);
       out(`            code: ${addon.code}`);
       // The same commit is the same code, whatever the manifest calls its version.
@@ -102,6 +106,12 @@ export function scan(ctx, out) {
     out(diff.length ? 'Since last scan:' : 'Since last scan: nothing changed.');
     for (const line of diff) out(`  ${line}`);
   }
-  writeAtomic(file, `${JSON.stringify(after, null, 2)}\n`);
+  try {
+    ensureStateDir(ctx);
+    writeAtomic(file, `${JSON.stringify(after, null, 2)}\n`);
+  } catch (error) {
+    // The report is complete; only the comparison for the next scan is lost.
+    out(`\nWarning: could not save the record that the next scan compares with (${error instanceof Unreadable ? 'the folder is read-only' : error.code ?? error.message}): ${ctx.stateDir}. Everything above is still correct.`);
+  }
   return 0;
 }
