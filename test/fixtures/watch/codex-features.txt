@@ -1,0 +1,8 @@
+apply_patch_freeform                     removed            false
+artifact                                 under development  false
+bedrock_setup_wizard                     stable             true
+daemon_auto_start                        stable             true
+daemon_updates                           stable             true
+memories                                 stable             false
+pets                                     stable             true
+tool_suggest                             stable             true

@@ -1,4 +1,8 @@
+import fs from 'node:fs';
+
 // The list ships inside the package: the tool never fetches it.
+// `list.json` is the part the daily watch (watch/) keeps: the versions it
+// checked, and the switches it added after measuring them.
 // A switch's `cost` is only filled from a measurement, and says so when there is
 // none. An add-on's `how` says whether its cost was measured or read in its code.
 export const DATE = '2026-12-14';
@@ -47,6 +51,26 @@ const codex = (id, title, key, extra = {}) => ({
 });
 
 const measured = (cost, version) => ({ cost, measured: { version } });
+
+const LISTED = JSON.parse(fs.readFileSync(new URL('./list.json', import.meta.url), 'utf8'));
+
+/** Versions of an agent the daily watch ran the trial on: { version, date, summary }. */
+export const checkedVersions = (agent) => LISTED.checked[agent] ?? [];
+
+const fromWatch = ({ id, agent, title, key, value, source, cost, version, date, sideEffect }) => ({
+  id: `${agent}-${id}`,
+  agent,
+  title,
+  file: agent,
+  path: key.split('.'),
+  raw: JSON.stringify(value),
+  source,
+  cost,
+  measured: { version },
+  date,
+  group: 'default',
+  ...(sideEffect ? { sideEffect } : {}),
+});
 
 export const ACTIONS = [
   claude('suggestions', 'Next-prompt suggestions', 'promptSuggestionEnabled', false, {
@@ -114,6 +138,8 @@ export const ACTIONS = [
     group: 'updates',
     sideEffect: 'the desktop app stops updating itself',
   }),
+
+  ...LISTED.switches.map(fromWatch),
 ];
 
 /** Seen in the measurements (`test/trial`) with no switch to turn them off. */

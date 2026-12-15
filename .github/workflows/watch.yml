@@ -1,0 +1,103 @@
+# Keeps the list of switches current: every day, tries each new Claude Code and
+# Codex version and either records it as checked or proposes a change to the list.
+name: watch
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: Agent to check, or both
+        type: choice
+        options: [both, claude, codex]
+        default: both
+      from:
+        description: Older version to compare with (leave empty for the recorded one)
+        type: string
+      to:
+        description: Version to check (leave empty for the newest)
+        type: string
+      dry_run:
+        description: Change nothing, only report
+        type: boolean
+        default: true
+  # Changes to the watch itself are proved on older versions, writing nothing.
+  pull_request:
+    paths: [watch/**, test/trial/**, test/watch.test.js, src/list.json, src/catalog.js, .github/workflows/watch.yml]
+permissions:
+  contents: read
+concurrency:
+  group: watch-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare
+        run: |
+          sudo apt-get update && sudo apt-get install -y tmux
+          # Ubuntu 24.04 blocks the unprivileged namespace the trial cuts the network with.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm test
+      - name: Check each agent
+        env:
+          AGENT: ${{ inputs.agent || 'both' }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          DRY: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$FROM" ] && args+=(--from "$FROM")
+          [ -n "$TO" ] && args+=(--to "$TO")
+          if [ "$DRY" = "true" ]; then args+=(--dry-run); else args+=(--publish); fi
+          for agent in claude codex; do
+            if [ "$AGENT" = both ] || [ "$AGENT" = "$agent" ]; then
+              # A proposal branch must start from the default branch each time.
+              git checkout -q "${GITHUB_REF_NAME}"
+              node watch/watch.js run "$agent" "${args[@]}" --results "$RUNNER_TEMP/watch/$agent"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch
+          path: ${{ runner.temp }}/watch/
+          retention-days: 14
+
+  older-versions:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare
+        run: |
+          sudo apt-get update && sudo apt-get install -y tmux
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm test
+      - name: Older versions
+        run: npm run watch:older
+        env:
+          QYA_OLDER_RESULTS: ${{ runner.temp }}/older
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: older-versions
+          path: ${{ runner.temp }}/older/
+          retention-days: 14

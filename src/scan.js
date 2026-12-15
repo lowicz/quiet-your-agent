@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH } from './catalog.js';
+import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH, checkedVersions } from './catalog.js';
 import { sha, writeAtomic } from './files.js';
 import { addonSwitch, inspect } from './inspect.js';
 
@@ -47,14 +47,19 @@ export function scan(ctx, out) {
     const { version: measured } = AGENTS[agent.id];
     out(`${agent.name} ${agent.version ?? '(version unknown)'}  -  ${found.files[agent.id].path}`);
     if (!agent.installed) out(`  not found on PATH; showing what its settings say`);
-    else if (agent.version !== measured) out(`  not measured: the list was checked on ${measured}, you have ${agent.version ?? 'an unknown version'}`);
+    else if (agent.version !== measured) {
+      const checked = (ctx.checked ?? checkedVersions)(agent.id).find((c) => c.version === agent.version);
+      out(checked
+        ? `  checked on ${checked.date}: ${checked.summary}`
+        : `  not measured: the list was checked on ${measured}, you have ${agent.version ?? 'an unknown version'}`);
+    }
     if (found.files[agent.id].error) out(`  cannot read the settings file: ${found.files[agent.id].error}`);
     for (const { action, state, note } of found.actions.filter((a) => a.action.agent === agent.id)) {
       out(`  ${mark(state)} ${action.title}${note ? ` (${note})` : ''}`);
       out(`            cost: ${action.cost}`);
       out(`            switch: ${show(action.path, action.raw)}${GROUP_NOTE[action.group] ?? ''}`);
       out(action.measured
-        ? `            measured: ${action.measured.version}, ${DATE}`
+        ? `            measured: ${action.measured.version}, ${action.date ?? DATE}`
         : `            listed for: ${measured}, ${DATE} (cost not measured)`);
     }
     for (const item of NO_SWITCH.filter((n) => n.agent === agent.id)) {

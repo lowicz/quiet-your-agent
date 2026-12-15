@@ -1,0 +1,19 @@
+{
+  "checked": {
+    "claude": [
+      {
+        "version": "2.1.346",
+        "date": "2026-12-15",
+        "summary": "the version the list was measured on"
+      }
+    ],
+    "codex": [
+      {
+        "version": "0.177.4",
+        "date": "2026-12-15",
+        "summary": "the version the list was measured on"
+      }
+    ]
+  },
+  "switches": []
+}

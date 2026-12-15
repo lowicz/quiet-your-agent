@@ -90,6 +90,40 @@ the package.
   device management profile or a vendor's admin console.
 - The measurements used a stand-in model server, short sessions and no account.
 
+## How the list stays current
+
+A scheduled job (`.github/workflows/watch.yml`) runs every day. For a new Claude
+Code or Codex release it:
+
+1. reads what the vendor says about defaults: the settings and environment
+   variable references and the changelog for Claude Code, the settings schema,
+   `codex features list` and the release notes for Codex;
+2. runs the same three-prompt session as `npm run trial`, once with factory
+   settings and once after `quiet`, offline against a stand-in model server, with
+   no real keys;
+3. if nothing is new, adds the version and date to `src/list.json` as checked,
+   which `scan` then shows instead of "not measured";
+4. otherwise opens a pull request with the measurement before and after.
+
+A pull request is opened when the measurement of a session changed, the quiet
+agent no longer did the task, or a new default-on switch appeared. A new switch is
+tried on top of `quiet`; it joins the list only if it removes something the
+session measured and the agent still does the task. Switches that change nothing
+are recorded as seen. Switches for usage data or updates are never added by the
+job.
+
+A proposal merges itself when the quiet agent did the task and does no more
+unasked than before. Anything else stays open for a person.
+
+Switches are not read from the programs' files: Claude Code 2.1.346 shows only
+109 of the 436 variables its documentation describes.
+
+To prove the job on older releases, writing nothing: `npm run watch:older` checks
+Codex 0.152.0 against 0.163.0 (a background process appears: 0, then 2 processes;
+a second copy of the program: 0, then 411 MB) and Claude Code 2.1.337 against
+2.1.346 (no change). The job needs the repository setting that lets GitHub Actions
+create pull requests. It uses Linux runners only.
+
 ## Tests
 
 `npm test` needs only Node.
