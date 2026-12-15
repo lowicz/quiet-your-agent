@@ -1,0 +1,25 @@
+{
+  "name": "quiet-your-agent",
+  "version": "0.1.0",
+  "description": "See and turn off what your coding agents do unasked",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "quiet-your-agent": "bin/quiet-your-agent.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "trial": "node test/trial/trial.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lowicz/quiet-your-agent.git"
+  }
+}

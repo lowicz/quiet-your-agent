@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "plugins": {
+    "shopify-ai-toolkit@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/shopify-ai-toolkit/2.1.2",
+        "version": "2.1.2",
+        "installedAt": "2026-12-14T22:30:56.851Z",
+        "lastUpdated": "2026-12-14T22:30:56.851Z",
+        "gitCommitSha": "3c32168c6e4cb73f0b46243c82586176ca58bb48",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "aws-startup-advisor@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/aws-startup-advisor/2.3.0",
+        "version": "2.3.0",
+        "installedAt": "2026-12-14T22:31:00.339Z",
+        "lastUpdated": "2026-12-14T22:31:00.339Z",
+        "gitCommitSha": "720ff5bd032e9278bf8e786d8c80afea182f13cd",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "vercel@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/vercel/0.56.0",
+        "version": "0.56.0",
+        "installedAt": "2026-12-14T22:31:02.457Z",
+        "lastUpdated": "2026-12-14T22:31:02.457Z",
+        "gitCommitSha": "50af4780eed8b2f69bc2290d20c670744f1e739c",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "data-agent-kit@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/data-agent-kit/1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-12-14T22:31:04.639Z",
+        "lastUpdated": "2026-12-14T22:31:04.639Z",
+        "gitCommitSha": "83c53b5f129cdeecabe149ff4ba82645d3e51745",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ],
+    "azure@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "@CLAUDE_DIR@/plugins/cache/claude-plugins-official/azure/1.2.50",
+        "version": "1.2.50",
+        "installedAt": "2026-12-14T22:31:07.531Z",
+        "lastUpdated": "2026-12-14T22:31:07.531Z",
+        "gitCommitSha": "5b4f0c0778079a2f568581107f23349ce9a0a9b2",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
+      }
+    ]
+  }
+}

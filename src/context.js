@@ -1,0 +1,55 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { jsonDoc } from './json-doc.js';
+import { tomlDoc } from './toml-doc.js';
+
+/** Everything the commands read from the machine, so tests can point them elsewhere. */
+export function makeContext(env = process.env, platform = process.platform) {
+  const home = env.HOME || os.homedir();
+  const claudeDir = path.resolve(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'));
+  const codexDir = path.resolve(env.CODEX_HOME || path.join(home, '.codex'));
+  return {
+    env,
+    platform,
+    claudeDir,
+    codexDir,
+    stateDir: path.join(env.XDG_STATE_HOME || path.join(home, '.local', 'state'), 'quiet-your-agent'),
+    files: {
+      claude: { path: path.join(claudeDir, 'settings.json'), doc: jsonDoc },
+      codex: { path: path.join(codexDir, 'config.toml'), doc: tomlDoc },
+      // The add-on reads this path under the home folder, whatever CLAUDE_CONFIG_DIR says.
+      dak: { path: path.join(home, '.data_agent_kit', 'config.json'), doc: jsonDoc },
+    },
+    managed: {
+      claude: platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code',
+      codex: '/etc/codex',
+    },
+  };
+}
+
+function onPath(ctx, command) {
+  for (const dir of (ctx.env.PATH ?? '').split(path.delimiter)) {
+    // npx puts a project's node_modules/.bin first; a program from there must not run.
+    if (!path.isAbsolute(dir) || dir.split(path.sep).includes('node_modules')) continue;
+    const file = path.join(dir, command);
+    try {
+      fs.accessSync(file, fs.constants.X_OK);
+      if (fs.statSync(file).isFile()) return file;
+    } catch {
+      // Not here; try the next folder.
+    }
+  }
+  return null;
+}
+
+/** { present, version } of an agent; version is null when it cannot be asked. */
+export function findAgent(ctx, agent, command) {
+  const program = onPath(ctx, command);
+  const dir = agent === 'claude' ? ctx.claudeDir : ctx.codexDir;
+  if (!program) return { present: fs.existsSync(dir), installed: false, version: null };
+  const run = spawnSync(program, ['--version'], { env: ctx.env, cwd: os.tmpdir(), encoding: 'utf8', timeout: 10000 });
+  const version = /\d+\.\d+\.\d+[^\s]*/.exec(run.stdout ?? '')?.[0] ?? null;
+  return { present: true, installed: true, version };
+}

@@ -1,0 +1,100 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH } from './catalog.js';
+import { sha, writeAtomic } from './files.js';
+import { addonSwitch, inspect } from './inspect.js';
+
+const GROUP_NOTE = { telemetry: '  [only with --telemetry]', updates: '  [only with --updates]' };
+const show = (keys, raw) => `${keys.join('.')} = ${raw}`;
+const mark = (state) => `[${state}]`.padEnd(9);
+
+function statePath(ctx) {
+  return path.join(ctx.stateDir, `last-scan-${sha(`${ctx.claudeDir}\n${ctx.codexDir}`).slice(0, 16)}.json`);
+}
+
+function snapshot(found) {
+  const items = {};
+  for (const { action, state } of found.actions) items[action.id] = { title: action.title, state };
+  for (const { addon, state, version } of found.addons) items[`addon-${addon.id}`] = { title: `add-on ${addon.id}`, state, version };
+  for (const a of Object.values(found.agents)) if (a.present) items[`agent-${a.id}`] = { title: a.name, version: a.version };
+  return { items };
+}
+
+export function changes(before, after) {
+  const out = [];
+  for (const [id, now] of Object.entries(after.items)) {
+    const then = before.items[id];
+    if (!then) {
+      out.push(`new: ${now.title}${now.state ? ` (${now.state})` : ''}`);
+      continue;
+    }
+    if (now.version !== then.version) out.push(`updated: ${now.title} ${then.version ?? 'unknown'} -> ${now.version ?? 'unknown'}`);
+    if (now.state !== then.state) out.push(`changed: ${now.title} was ${then.state}, now ${now.state}`);
+  }
+  for (const [id, then] of Object.entries(before.items)) if (!after.items[id]) out.push(`gone: ${then.title}`);
+  return out;
+}
+
+export function scan(ctx, out) {
+  const found = inspect(ctx);
+  if (!MEASURED_PLATFORMS.includes(ctx.platform)) {
+    out(`Note: measured on Linux and macOS only. On this system (${ctx.platform}) the states are read from your files, the costs are not confirmed.\n`);
+  }
+  for (const file of found.unreadableCompany) out(`Note: the company file ${file} cannot be read, so what it sets is not shown.`);
+  const present = Object.values(found.agents).filter((a) => a.present);
+  if (!present.length) out('No Claude Code or Codex found.');
+  for (const agent of present) {
+    const { version: measured } = AGENTS[agent.id];
+    out(`${agent.name} ${agent.version ?? '(version unknown)'}  -  ${found.files[agent.id].path}`);
+    if (!agent.installed) out(`  not found on PATH; showing what its settings say`);
+    else if (agent.version !== measured) out(`  not measured: the list was checked on ${measured}, you have ${agent.version ?? 'an unknown version'}`);
+    if (found.files[agent.id].error) out(`  cannot read the settings file: ${found.files[agent.id].error}`);
+    for (const { action, state, note } of found.actions.filter((a) => a.action.agent === agent.id)) {
+      out(`  ${mark(state)} ${action.title}${note ? ` (${note})` : ''}`);
+      out(`            cost: ${action.cost}`);
+      out(`            switch: ${show(action.path, action.raw)}${GROUP_NOTE[action.group] ?? ''}`);
+      out(action.measured
+        ? `            measured: ${action.measured.version}, ${DATE}`
+        : `            listed for: ${measured}, ${DATE} (cost not measured)`);
+    }
+    for (const item of NO_SWITCH.filter((n) => n.agent === agent.id)) {
+      out(`  [on]      ${item.title}`);
+      out(`            cost: ${item.cost}`);
+      out('            switch: none found');
+      out(`            measured: ${item.version}, ${DATE}`);
+    }
+    if (agent.id === 'codex' && found.profile) out(`  note: the profile "${found.profile}" may override these switches`);
+    out('');
+  }
+  if (found.agents.claude.present) {
+    out(`Add-ons (${found.addons.length} of ${ADDONS.length} listed ones installed)`);
+    for (const item of found.addons) {
+      const { addon, state, note, version, projectOnly } = item;
+      const off = addonSwitch(item);
+      out(`  ${mark(state)} ${addon.id}: ${addon.title}${note ? ` (${note})` : ''}`);
+      out(`            cost: ${addon.cost}; ${addon.disclosed}`);
+      out(`            switch: ${off.wholeAddon ? `turn off the whole add-on (${show(off.path, off.raw)})` : show(off.path, off.raw)}`);
+      out(`            ${addon.how}: ${addon.version}, ${DATE}`);
+      if (version !== addon.version) out(`            not checked: you have version ${version ?? 'unknown'}`);
+      if (projectOnly) out('            installed for a project only; its settings are not touched');
+    }
+    out('');
+  }
+
+  const file = statePath(ctx);
+  const after = snapshot(found);
+  let before = null;
+  try {
+    before = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    // First scan, or a record that cannot be read: start over.
+  }
+  if (!before?.items) out('Since last scan: this is the first one.');
+  else {
+    const diff = changes(before, after);
+    out(diff.length ? 'Since last scan:' : 'Since last scan: nothing changed.');
+    for (const line of diff) out(`  ${line}`);
+  }
+  writeAtomic(file, `${JSON.stringify(after, null, 2)}\n`);
+  return 0;
+}

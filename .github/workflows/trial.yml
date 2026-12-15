@@ -1,0 +1,45 @@
+# The real agents at the measured versions, against a stand-in server.
+name: trial
+on:
+  pull_request:
+    paths: [bin/**, src/**, test/trial/**, .github/workflows/trial.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the measured agents
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.346 @openai/codex@0.177.4
+          # Newer npm releases skip install scripts, which fetch the native program.
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
+      - name: Prepare Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y tmux
+          # Ubuntu 24.04 blocks the unprivileged namespace the trial cuts the network with.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Prepare macOS
+        if: runner.os == 'macOS'
+        run: brew install tmux
+      # test.yml runs on Linux only, and the trial does not exercise undo or scan.
+      - if: runner.os == 'macOS'
+        run: npm test
+      - run: npm run trial
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-${{ matrix.os }}
+          path: trial-results/
+          retention-days: 14
