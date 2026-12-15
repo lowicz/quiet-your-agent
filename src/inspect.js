@@ -56,22 +56,59 @@ const TABLES = {
 
 function readFiles(ctx) {
   const files = {};
-  for (const [name, { path: file, doc }] of Object.entries(ctx.files)) {
+  for (const [name, { path: file, doc, profile }] of Object.entries(ctx.files)) {
     try {
       const loaded = load(file, doc);
-      for (const table of loaded.exists ? TABLES[name] : []) {
+      for (const table of loaded.exists ? TABLES[name] ?? TABLES.codex : []) {
         const value = doc.get(loaded.text, [table])?.value;
         if (value !== undefined && (value === null || typeof value !== 'object' || Array.isArray(value))) {
           throw new Unreadable(`"${table}" is not a table`);
         }
       }
-      files[name] = { ...loaded, path: file, doc, data: (keys) => (loaded.exists ? doc.get(loaded.text, keys)?.value : undefined) };
+      files[name] = { ...loaded, path: file, doc, profile, data: (keys) => (loaded.exists ? doc.get(loaded.text, keys)?.value : undefined) };
     } catch (error) {
       if (!(error instanceof Unreadable)) throw error;
-      files[name] = { path: file, doc, error: error.message, data: () => undefined };
+      files[name] = { path: file, doc, profile, error: error.message, data: () => undefined };
     }
   }
   return files;
+}
+
+/**
+ * Where a profile can set a switch again, apart from the root of config.toml:
+ * the profile config.toml selects (Codex up to 0.133, tables under [profiles])
+ * and the profile files (newer Codex, chosen per run with --profile).
+ */
+function profileLayers(files) {
+  const layers = [];
+  const selected = files.codex?.data(['profile']);
+  if (typeof selected === 'string' && selected) {
+    layers.push({ file: 'codex', prefix: ['profiles', selected], label: `profile "${selected}"`, selected: true });
+  }
+  for (const [name, entry] of Object.entries(files)) {
+    if (entry.profile) layers.push({ file: name, prefix: [], label: `${entry.profile}.config.toml`, selected: false, name: entry.profile });
+  }
+  return layers;
+}
+
+/** The layers that set this action's key to something other than off, and what the selected one gives. */
+function layered(action, root, layers, files) {
+  if (action.agent !== 'codex' || root.note === 'set by your organization' || root.note === 'kept on by your organization') return { ...root, root };
+  const off = JSON.parse(action.raw);
+  const overrides = [];
+  let given = null;
+  for (const layer of layers) {
+    const file = files[layer.file];
+    if (file.error) continue;
+    const value = file.data([...layer.prefix, ...action.path]);
+    if (value === undefined) continue;
+    if (layer.selected) given = { layer, off: value === off };
+    if (value !== off) overrides.push(layer);
+  }
+  let result = { ...root };
+  if (given && !given.off) result = { state: 'on', note: `${given.layer.label} sets it on` };
+  else if (given && root.state === 'on') result = { state: 'off', note: `by ${given.layer.label}` };
+  return { ...result, root, overrides };
 }
 
 function actionState(ctx, action, files, managed) {
@@ -155,8 +192,10 @@ export function inspect(ctx) {
   const files = readFiles(ctx);
   const managed = readManaged(ctx);
   const agents = Object.fromEntries(Object.entries(AGENTS).map(([id, a]) => [id, { ...a, id, ...findAgent(ctx, id, a.command) }]));
-  const actions = ACTIONS.filter((a) => agents[a.agent].present).map((action) => ({ action, ...actionState(ctx, action, files, managed) }));
+  const layers = profileLayers(files);
+  const actions = ACTIONS.filter((a) => agents[a.agent].present)
+    .map((action) => ({ action, ...layered(action, actionState(ctx, action, files, managed), layers, files) }));
   const addons = agents.claude.present ? readAddons(ctx, files, managed) : [];
   const profile = files.codex.data(['profile']);
-  return { agents, files, actions, addons, profile, unreadableCompany: managed.unreadable };
+  return { agents, files, actions, addons, profile, layers, unreadableCompany: managed.unreadable };
 }

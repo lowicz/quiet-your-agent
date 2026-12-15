@@ -27,10 +27,17 @@ export function plan(ctx, found, { telemetry = false, updates = false }) {
   // setting is still written. An unreadable file is reported once, as a whole.
   const settled = ({ state, shellOnly }) => state === 'unknown' || (state === 'off' && !shellOnly);
   for (const item of found.actions) {
-    const { action, note, shellOnly } = item;
-    if (!groups.has(action.group) || settled(item)) continue;
-    if (note && !shellOnly) skipped.push(`${action.title}: ${note}`);
-    else planned.push(action);
+    const { action } = item;
+    if (!groups.has(action.group)) continue;
+    const { note, shellOnly } = item.root;
+    if (!settled(item.root)) {
+      if (note && !shellOnly) skipped.push(`${action.title}: ${note}`);
+      else planned.push(action);
+    }
+    // A profile that sets the key on again wins over the root, so the key goes there too.
+    for (const layer of item.overrides ?? []) {
+      planned.push({ ...action, file: layer.file, path: [...layer.prefix, ...action.path], title: `${action.title} (${layer.label})` });
+    }
   }
   const taken = new Set();
   for (const item of found.addons) {
@@ -137,7 +144,7 @@ export async function quiet(ctx, out, ask, options) {
   const { files, refused } = prepare(ctx, found, planned);
   const used = { claude: found.agents.claude.present, codex: found.agents.codex.present, dak: found.addons.some((a) => a.addon.id === 'data-agent-kit') };
   for (const [name, config] of Object.entries(found.files)) {
-    if (used[name] && config.error) refused.push({ path: config.path, reason: config.error });
+    if ((used[name] ?? (name.startsWith('codex-profile:') && used.codex)) && config.error) refused.push({ path: config.path, reason: config.error });
   }
 
   for (const { path: file, reason } of refused) out(`Refusing to write ${file}: ${reason}.`);

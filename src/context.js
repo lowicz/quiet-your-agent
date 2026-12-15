@@ -5,6 +5,19 @@ import path from 'node:path';
 import { jsonDoc } from './json-doc.js';
 import { tomlDoc } from './toml-doc.js';
 
+/** Profile files Codex layers over config.toml when started with --profile <name>. */
+function profileFiles(codexDir) {
+  try {
+    return fs.readdirSync(codexDir)
+      .map((file) => /^(.+)\.config\.toml$/.exec(file))
+      .filter(Boolean)
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([file, name]) => [`codex-profile:${name}`, { path: path.join(codexDir, file), doc: tomlDoc, profile: name }]);
+  } catch {
+    return [];
+  }
+}
+
 /** Everything the commands read from the machine, so tests can point them elsewhere. */
 export function makeContext(env = process.env, platform = process.platform) {
   const home = env.HOME || os.homedir();
@@ -19,6 +32,7 @@ export function makeContext(env = process.env, platform = process.platform) {
     files: {
       claude: { path: path.join(claudeDir, 'settings.json'), doc: jsonDoc },
       codex: { path: path.join(codexDir, 'config.toml'), doc: tomlDoc },
+      ...Object.fromEntries(profileFiles(codexDir)),
       // The add-on reads this path under the home folder, whatever CLAUDE_CONFIG_DIR says.
       dak: { path: path.join(home, '.data_agent_kit', 'config.json'), doc: jsonDoc },
     },

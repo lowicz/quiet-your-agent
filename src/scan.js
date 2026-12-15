@@ -35,6 +35,24 @@ export function changes(before, after) {
   return out;
 }
 
+const atLeast = (version, [major, minor, patch]) => {
+  const parts = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '')?.slice(1).map(Number);
+  if (!parts) return false;
+  return parts[0] !== major ? parts[0] > major : parts[1] !== minor ? parts[1] > minor : parts[2] >= patch;
+};
+
+function profileNotes(found, agent, out) {
+  const selected = found.layers.find((l) => l.selected);
+  if (selected) {
+    out(`  note: config.toml selects ${selected.label}; the states above are the ones it gives`);
+    out(atLeast(agent.version, [0, 134, 0])
+      ? `  warning: this Codex refuses to start while config.toml has profile = "${found.profile}". Move its settings to ${found.profile}.config.toml and start with --profile ${found.profile}`
+      : '  note: Codex 0.134 and later refuse a profile selected in config.toml; they read <name>.config.toml with --profile <name>');
+  }
+  const files = found.layers.filter((l) => !l.selected);
+  if (files.length) out(`  note: ${files.map((l) => l.label).join(', ')} ${files.length > 1 ? 'override' : 'overrides'} config.toml for the runs that start with --profile`);
+}
+
 export function scan(ctx, out) {
   const found = inspect(ctx);
   if (!MEASURED_PLATFORMS.includes(ctx.platform)) {
@@ -54,8 +72,10 @@ export function scan(ctx, out) {
         : `  not measured: the list was checked on ${measured}, you have ${agent.version ?? 'an unknown version'}`);
     }
     if (found.files[agent.id].error) out(`  cannot read the settings file: ${found.files[agent.id].error}`);
-    for (const { action, state, note } of found.actions.filter((a) => a.action.agent === agent.id)) {
+    for (const { action, state, note, overrides } of found.actions.filter((a) => a.action.agent === agent.id)) {
       out(`  ${mark(state)} ${action.title}${note ? ` (${note})` : ''}`);
+      const files = (overrides ?? []).filter((l) => !l.selected);
+      if (files.length) out(`            turned on again by ${files.map((l) => l.label).join(', ')} when started with --profile ${files.length > 1 ? '<name>' : files[0].name}`);
       out(`            cost: ${action.cost}`);
       out(`            switch: ${show(action.path, action.raw)}${GROUP_NOTE[action.group] ?? ''}`);
       out(action.measured
@@ -68,7 +88,7 @@ export function scan(ctx, out) {
       out('            switch: none found');
       out(`            measured: ${item.version}, ${DATE}`);
     }
-    if (agent.id === 'codex' && found.profile) out(`  note: the profile "${found.profile}" may override these switches`);
+    if (agent.id === 'codex') profileNotes(found, agent, out);
     out('');
   }
   if (found.agents.claude.present) {
