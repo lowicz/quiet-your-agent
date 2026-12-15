@@ -120,6 +120,21 @@
     "$schema": {
       "type": "string",
       "default": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json"
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "folderTrust": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Setting to track whether Folder trust is enabled."
+            }
+          }
+        }
+      }
     }
   }
 }

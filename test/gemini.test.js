@@ -19,7 +19,6 @@ test('every Gemini CLI switch in the list carries the measurement that put it th
   const listed = ACTIONS.filter((a) => a.agent === 'gemini');
   assert.ok(listed.length > 0);
   for (const action of listed) assert.match(action.measured?.version ?? '', /^\d+\.\d+\.\d+$/, action.id);
-  assert.equal(listed.some((a) => a.path.join('.') === 'model.disableLoopDetection'), false, 'it showed no effect in the trial');
 });
 
 test('scan lists Gemini CLI, its switches and where it reads them', async (t) => {

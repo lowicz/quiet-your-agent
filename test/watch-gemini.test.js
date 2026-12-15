@@ -12,7 +12,7 @@ import { geminiReleaseNotes, geminiSchemaSwitches, geminiSchemaUrl } from '../wa
 const schema = JSON.parse(fs.readFileSync(new URL('./fixtures/watch/gemini-schema.json', import.meta.url), 'utf8'));
 
 // The fixture is the real 0.73.0 settings schema cut down to a few groups.
-test('Gemini CLI schema: booleans that default to true are switches, administrator and disable flags are not', () => {
+test('Gemini CLI schema: booleans that default to true are switches, settings under security wait for a person, administrator and disable flags are not', () => {
   const found = geminiSchemaSwitches(schema, '0.73.0');
   assert.deepEqual(found.map((c) => [c.key, c.value, c.needsPerson]), [
     ['general.enableAutoUpdate', false, true],
@@ -21,6 +21,7 @@ test('Gemini CLI schema: booleans that default to true are switches, administrat
     ['ui.dynamicWindowTitle', false, false],
     ['privacy.usageStatisticsEnabled', false, true],
     ['tools.useRipgrep', false, false],
+    ['security.folderTrust.enabled', false, true],
   ]);
   assert.equal(found[0].source, 'https://raw.githubusercontent.com/google-gemini/gemini-cli/v0.73.0/schemas/settings.schema.json');
   assert.equal(found[0].source, geminiSchemaUrl('0.73.0'));

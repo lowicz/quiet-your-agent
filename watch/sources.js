@@ -35,6 +35,9 @@ export async function fetchText(url, { attempts = 3, headers = {} } = {}) {
 const plain = (text) => text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
 const firstSentence = (text) => plain(text).match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plain(text);
 
+// Gemini CLI settings under security (trust, sandbox, checks) are never turned off unattended.
+const SECURITY = /^security\./;
+
 const candidate = (agent, id, key, value, title, source, why) => ({
   id: `${agent}-${id}`.replace(/[^a-z0-9-]+/gi, '-').toLowerCase(),
   agent,
@@ -42,7 +45,7 @@ const candidate = (agent, id, key, value, title, source, why) => ({
   value,
   title,
   source,
-  needsPerson: NEEDS_A_PERSON.test(key),
+  needsPerson: NEEDS_A_PERSON.test(key) || (agent === 'gemini' && SECURITY.test(key)),
   why,
 });
 
