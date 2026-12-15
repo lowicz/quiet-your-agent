@@ -228,6 +228,46 @@ a second copy of the program: 0, then 411 MB) and Claude Code 2.1.337 against
 2.1.346 (no change). The job needs the repository setting that lets GitHub Actions
 create pull requests. It uses Linux runners only.
 
+### Add-ons
+
+The same job follows the add-ons the list names. The official Claude Code plugin
+catalog pins each one to a commit and changes several times a week. For every
+listed add-on the job compares the catalog's commit with the list's:
+
+- **Same commit:** nothing happens.
+- **Another commit of the same folder:** the add-on's trial (`npm run trial:addons`)
+  runs offline at the old and at the new commit, as installed and with the
+  author's switch set. When both commits contact the same hosts with the same
+  requests, the switch still stops them, the lines the list links to are
+  unchanged, and no hook gained a command or a network call (the job also reads
+  every hook the trial does not run), the job opens a pull request (one per add-on) that moves the pin
+  in `src/catalog.js`, `docs/addons.md` and the install record the tests use, and
+  records the measured result in `src/list.json`. GitHub merges it by itself once
+  its checks pass (the repository setting that allows auto-merge is needed;
+  without it a person merges).
+- **Changed behavior:** a new endpoint, a switch that no longer stops the
+  sending, an add-on that sends with the switch on, a hook the trial cannot run
+  any more, a hook that gained a command or reaches a network call it did not
+  reach before (also in hooks the trial does not run, following the modules
+  they import), hooks that could not be read at both commits, or an add-on that
+  was only read in its code and never run. The
+  pull request is opened without auto-merge, with the reasons, for a person.
+- **Removed, or listed from another repository or folder:** no pull request; the
+  job opens one issue per add-on.
+
+The job summary also lists plugins the catalog lists that the add-on review
+(`docs/addons-review.json`) did not cover, whose hooks look like network calls
+(a `curl`, a URL, `fetch`). They are never added: a person reads each one. A
+match on those words is a reason to look, not a finding.
+
+`npm run watch:addons` proves it on real moves, writing nothing: the catalog with
+one add-on moved to another commit (same behavior), one moved to a commit the
+trial cannot run (changed), one dropped, and one new plugin with a sending
+hook. The watch workflow runs it on every pull request that touches the watch.
+Run by hand, `node watch/addon-watch.js` reports the same for today's catalog;
+`--publish` opens the pull requests and issues, `--write` changes the working
+copy only.
+
 ## Tests
 
 `npm test` needs only Node.

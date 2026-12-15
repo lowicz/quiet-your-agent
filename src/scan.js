@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH, checkedVersions } from './catalog.js';
+import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH, addonDate, checkedVersions } from './catalog.js';
 import { sha, writeAtomic } from './files.js';
 import { ensureStateDir } from './journal.js';
 import { failing, report } from './report.js';
@@ -104,7 +104,7 @@ export function scan(ctx, out) {
       // This add-on reads its own file, not the settings file named above.
       const where = off.file === 'dak' ? ` in ${found.files.dak.path}` : '';
       out(`            switch: ${off.wholeAddon ? `turn off the whole add-on (${show(off.path, off.raw)})` : show(off.path, off.raw)}${where}`);
-      out(`            ${addon.how}: ${addon.version}, ${DATE}`);
+      out(`            ${addon.how}: ${addon.version}, ${addonDate(addon)}`);
       out(`            code: ${addon.code}`);
       // The same commit is the same code, whatever the manifest calls its version.
       if (version !== addon.version && !sameCommit) out(`            not checked: you have version ${version ?? 'unknown'}`);

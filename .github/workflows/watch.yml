@@ -1,6 +1,9 @@
 # Keeps the list of switches current: every day, tries each new Claude Code and
 # Codex version and opens a pull request that either records it as checked or
 # proposes a change to the list. A person merges it; the job never writes to main.
+# It also follows the add-ons of the list: when the official plugin catalog moves
+# an add-on's pinned commit, the add-on's trial runs at the new commit and a pull
+# request moves the pin. One that behaves the same merges itself once its checks pass.
 name: watch
 on:
   schedule:
@@ -24,7 +27,7 @@ on:
         default: true
   # Changes to the watch itself are proved on older versions, writing nothing.
   pull_request:
-    paths: [watch/**, test/trial/**, test/watch.test.js, src/list.json, src/catalog.js, .github/workflows/watch.yml]
+    paths: [watch/**, test/trial/**, test/watch/**, test/watch.test.js, test/addon-watch.test.js, src/list.json, src/catalog.js, .github/workflows/watch.yml]
 permissions:
   contents: read
 concurrency:
@@ -40,6 +43,8 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      # Opens an issue for an add-on the catalog dropped.
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
@@ -78,6 +83,21 @@ jobs:
               fi
             fi
           done
+      - name: Check the add-ons
+        # Independent of the agents: a failed agent check must not hide a moved add-on.
+        if: ${{ !cancelled() && inputs.to == '' }}
+        env:
+          DRY: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          git checkout -q "${GITHUB_REF_NAME}"
+          if [ "$DRY" = "true" ]; then flag=""; else flag="--publish"; fi
+          node watch/addon-watch.js $flag --results "$RUNNER_TEMP/watch/addons"
+      - name: Publish what earlier runs merged
+        # A merge made with the workflow token starts no workflow, so an add-on move that merged by
+        # itself would never reach npm. Release's own Decide step skips the run when nothing changed.
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        run: gh workflow run release.yml --ref "${GITHUB_REF_NAME}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -103,6 +123,11 @@ jobs:
         run: npm run watch:older
         env:
           QYA_OLDER_RESULTS: ${{ runner.temp }}/older
+      # The add-on watch on real moves (a pin moved to another commit, one dropped, a new plugin), writing nothing.
+      - name: Add-on moves
+        run: npm run watch:addons
+        env:
+          QYA_OLDER_RESULTS: ${{ runner.temp }}/older/addon-moves
       - uses: actions/upload-artifact@v4
         if: always()
         with:

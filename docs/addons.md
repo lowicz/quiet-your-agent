@@ -168,8 +168,10 @@ not be fetched.
 
 - Runs were on Linux only. The Datadog success event and any macOS-only
   behavior were not run.
-- Code was read at the pinned commit. A later catalog update can change an
-  add-on; the list needs updating then.
+- Code was read at the pinned commit. When the catalog later moves a pin, the
+  daily watch runs the add-on's trial at the new commit and moves the pin if it
+  behaves the same; that commit was run, not read. Anything else is left for a
+  person (see "Add-ons" in the README).
 - The review was done by reading code with help from automated readers, whose
   notes were rechecked by hand for every listed add-on and not for the rest.
   A "nothing found" result means nothing was seen, not that nothing exists.
