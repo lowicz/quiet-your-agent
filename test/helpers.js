@@ -37,6 +37,11 @@ export function sandbox(t, files = {}) {
   return { home, env, file, write, read, run, exists: (name) => fs.existsSync(file(name)) };
 }
 
+/** A stand-in Gemini CLI, which answers --version the way the measured release does. */
+export function withGemini(box, version = '0.73.0') {
+  fs.writeFileSync(box.file('bin/gemini'), `#!/bin/sh\necho "${version}"\n`, { mode: 0o755 });
+}
+
 /** Installs the five add-ons the way Claude Code recorded a real install of them. */
 export function installAddons(box, names) {
   const record = JSON.parse(fs.readFileSync(new URL('./fixtures/installed_plugins.json', import.meta.url), 'utf8')

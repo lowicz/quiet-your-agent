@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "general": {
+      "type": "object",
+      "properties": {
+        "enableAutoUpdate": {
+          "description": "Enable automatic updates.",
+          "default": true,
+          "type": "boolean"
+        },
+        "enableAutoUpdateNotification": {
+          "description": "Enable update notification prompts.",
+          "default": true,
+          "type": "boolean"
+        },
+        "enableNotifications": {
+          "description": "Enable terminal run-event notifications for action-required prompts and session completion.",
+          "default": false,
+          "type": "boolean"
+        },
+        "vimMode": {
+          "description": "Enable Vim keybindings",
+          "default": false,
+          "type": "boolean"
+        },
+        "noDefault": {
+          "type": "boolean",
+          "description": "A boolean with no default is not known to be on."
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "showSpinner": {
+          "description": "Show the spinner during operations.",
+          "default": true,
+          "type": "boolean"
+        },
+        "dynamicWindowTitle": {
+          "description": "Update the terminal window title with current status icons (Ready: \u25c7, Action Required: \u270b, Working: \u2726)",
+          "default": true,
+          "type": "boolean"
+        },
+        "theme": {
+          "description": "The color theme for the UI. See the CLI themes guide for available options.",
+          "type": "string"
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "usageStatisticsEnabled": {
+          "description": "Enable collection of usage statistics",
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "skipNextSpeakerCheck": {
+          "description": "Skip the next speaker check.",
+          "default": true,
+          "type": "boolean"
+        },
+        "disableLoopDetection": {
+          "description": "Disable automatic detection and prevention of infinite loops.",
+          "default": false,
+          "type": "boolean"
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "properties": {
+        "disableLLMCorrection": {
+          "description": "Disable LLM-based error correction for edit tools. When enabled, tools will fail immediately if exact string matches are not found, instead of attempting to self-correct.",
+          "default": true,
+          "type": "boolean"
+        },
+        "useRipgrep": {
+          "description": "Use ripgrep for file content search instead of the fallback implementation. Provides faster search performance.",
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "admin": {
+      "type": "object",
+      "properties": {
+        "mcp": {
+          "description": "MCP-specific admin settings.",
+          "default": {},
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "If false, disallows MCP servers from being used.",
+              "default": true,
+              "type": "boolean"
+            },
+            "config": {
+              "description": "Admin-configured MCP servers (allowlist).",
+              "default": {},
+              "type": "object"
+            },
+            "requiredConfig": {
+              "description": "Admin-required MCP servers that are always injected.",
+              "default": {},
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "$schema": {
+      "type": "string",
+      "default": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json"
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "folderTrust": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Setting to track whether Folder trust is enabled."
+            }
+          }
+        }
+      }
+    }
+  }
+}

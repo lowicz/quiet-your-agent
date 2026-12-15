@@ -1,5 +1,5 @@
 // The words of a check: the commit message and the pull request body.
-const NAMES = { claude: 'Claude Code', codex: 'Codex' };
+const NAMES = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini CLI' };
 export const marker = (agent, version) => `<!-- watch:${agent}:${version} -->`;
 
 const rows = [['model requests', 'requests'], ['processes left after quitting', 'processes'], ['MB of program copies', 'diskMb'], ['other contacts', 'endpoints'], ['ordered file made', 'file']];

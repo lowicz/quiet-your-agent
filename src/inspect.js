@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ACTIONS, ADDONS, AGENTS, commitOf } from './catalog.js';
 import { findAgent } from './context.js';
 import { load } from './files.js';
-import { Unreadable, jsonDoc } from './json-doc.js';
+import { Unreadable, jsonDoc, withoutComments } from './json-doc.js';
 import { tomlDoc } from './toml-doc.js';
 
 const readJson = (file) => {
@@ -39,11 +39,13 @@ function readManaged(ctx) {
   const codexData = ['managed_config.toml', 'requirements.toml']
     .map((name) => read(path.join(ctx.managed.codex, name), (text) => tomlDoc.data(text)))
     .filter(Boolean);
+  const geminiData = [ctx.managed.gemini && read(ctx.managed.gemini, (text) => JSON.parse(withoutComments(text).replace(/^\uFEFF/, '')))].filter(Boolean);
   const values = (list, keys) => list.map((data) => at(data, keys)).filter((v) => v !== undefined);
   return {
     unreadable,
     claude: (keys) => values(claudeData, keys).at(-1),
     codex: (keys) => values(codexData, keys).at(0),
+    gemini: (keys) => values(geminiData, keys).at(-1),
   };
 }
 
@@ -52,6 +54,7 @@ const TABLES = {
   claude: ['env', 'enabledPlugins'],
   codex: [...new Set(ACTIONS.filter((a) => a.agent === 'codex' && a.path.length > 1).map((a) => a.path[0]))],
   claudeGlobal: [],
+  gemini: [...new Set(ACTIONS.filter((a) => a.agent === 'gemini').map((a) => a.path[0]))],
   dak: [],
 };
 
@@ -119,7 +122,10 @@ const sets = (rule, value) => value !== undefined && String(value) !== ''
 function actionState(ctx, action, files, managed) {
   const file = files[action.file];
   // Company settings are read from settings files, which this file's switches are not part of.
-  const company = action.file === 'claude' || action.file === 'codex' ? managed[action.agent](action.path) : undefined;
+  const managedFile = action.file === 'claude' || action.file === 'codex' || action.file === 'gemini';
+  const inverse = (value) => (typeof value === 'boolean' ? !value : undefined);
+  const aliasPath = action.alias?.split('.');
+  const company = managedFile ? managed[action.agent](action.path) ?? (aliasPath && inverse(managed[action.agent](aliasPath))) : undefined;
   const inEnv = action.path[0] === 'env';
   const offValue = (value) => {
     if (action.presence) return String(value ?? '') !== '';
@@ -138,7 +144,7 @@ function actionState(ctx, action, files, managed) {
     return offValue(company) ? { state: 'off', note: 'set by your organization' } : { state: 'on', note: 'kept on by your organization' };
   }
   if (file.error) return { state: 'unknown', note: `${path.basename(file.path)} cannot be read` };
-  const own = file.data(action.path);
+  const own = file.data(action.path) ?? (aliasPath && inverse(file.data(aliasPath)));
   if (own !== undefined && offValue(own)) return { state: 'off' };
   // A value in the settings env replaces the shell's, so the shell only counts without one.
   if (inEnv && own === undefined && ctx.env[action.path[1]] !== undefined && offValue(ctx.env[action.path[1]])) {

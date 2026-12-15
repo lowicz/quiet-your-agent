@@ -1,0 +1,78 @@
+{
+  "agent": "gemini",
+  "version": "0.73.0",
+  "date": "2026-12-15",
+  "sources": [
+    "gemini-config-general-enableautoupdate",
+    "gemini-config-general-enableautoupdatenotification",
+    "gemini-config-general-plan-enabled",
+    "gemini-config-general-plan-modelrouting",
+    "gemini-config-general-retryfetcherrors",
+    "gemini-config-general-sessionretention-enabled",
+    "gemini-config-general-topicupdatenarration",
+    "gemini-config-ui-autothemeswitching",
+    "gemini-config-ui-dynamicwindowtitle",
+    "gemini-config-ui-showhomedirectorywarning",
+    "gemini-config-ui-showcompatibilitywarnings",
+    "gemini-config-ui-showshortcutshint",
+    "gemini-config-ui-compacttooloutput",
+    "gemini-config-ui-footer-showlabels",
+    "gemini-config-ui-footer-hidecontextpercentage",
+    "gemini-config-ui-collapsedrawerduringapproval",
+    "gemini-config-ui-showlinenumbers",
+    "gemini-config-ui-showuseridentity",
+    "gemini-config-ui-renderprocess",
+    "gemini-config-ui-usebackgroundcolor",
+    "gemini-config-ui-incrementalrendering",
+    "gemini-config-ui-showspinner",
+    "gemini-config-ui-accessibility-enableloadingphrases",
+    "gemini-config-privacy-usagestatisticsenabled",
+    "gemini-config-context-includedirectorytree",
+    "gemini-config-context-filefiltering-respectgitignore",
+    "gemini-config-context-filefiltering-respectgeminiignore",
+    "gemini-config-context-filefiltering-enablerecursivefilesearch",
+    "gemini-config-context-filefiltering-enablefuzzysearch",
+    "gemini-config-tools-shell-enableinteractiveshell",
+    "gemini-config-tools-shell-showcolor",
+    "gemini-config-tools-shell-enableshelloutputefficiency",
+    "gemini-config-tools-useripgrep",
+    "gemini-config-usewritetodos",
+    "gemini-config-security-foldertrust-enabled",
+    "gemini-config-advanced-autoconfigurememory",
+    "gemini-config-experimental-gemma",
+    "gemini-config-experimental-enableagents",
+    "gemini-config-experimental-extensionmanagement",
+    "gemini-config-experimental-extensionconfig",
+    "gemini-config-skills-enabled",
+    "gemini-config-hooksconfig-enabled",
+    "gemini-config-hooksconfig-notifications",
+    "gemini-config-contextmanagement-tools-outputmasking-protectlatestturn"
+  ],
+  "measured": {
+    "factory": {
+      "requests": 5,
+      "processes": 0,
+      "diskMb": 0,
+      "endpoints": [
+        "GET registry.npmjs.org/@google%2Fgemini-cli",
+        "GET registry.npmjs.org/@google%2fgemini-cli",
+        "GET registry.npmjs.org/npm",
+        "POST play.googleapis.com/log"
+      ],
+      "file": "ok"
+    },
+    "quiet": {
+      "requests": 5,
+      "processes": 0,
+      "diskMb": 0,
+      "endpoints": [
+        "GET registry.npmjs.org/@google%2Fgemini-cli",
+        "GET registry.npmjs.org/@google%2fgemini-cli",
+        "GET registry.npmjs.org/npm",
+        "POST play.googleapis.com/log"
+      ],
+      "file": "ok"
+    }
+  },
+  "notAdmitted": []
+}

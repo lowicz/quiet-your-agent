@@ -1,6 +1,6 @@
 // Runs the real agents, factory settings against `quiet`, with no way out to the
 // network. Needs tmux and openssl; see README, "Tests".
-//   node test/trial/trial.js [claude] [codex] [addon]
+//   node test/trial/trial.js [claude] [codex] [gemini] [addon]
 import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,7 +13,7 @@ import { ADDON_TASK, makeAuthority } from './stand-in.js';
 
 const run = promisify(execFile);
 const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(repo, 'trial-results'));
-const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'addon'];
+const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'gemini', 'addon'];
 const EXPECTED = { claude: [9, 4], codex: [3, 0] };
 // Claude Code's broader switches, each alone on factory settings. `stops` says whether
 // the usage uploads are gone: the first is any non-empty value, the second a boolean.
@@ -36,8 +36,26 @@ const SWITCHES = [
 ];
 
 const which = (name) => execFileSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).trim();
-const CLAUDE = process.env.QYA_TRIAL_CLAUDE || (wanted.some((w) => w !== 'codex') ? which('claude') : '');
+const CLAUDE = process.env.QYA_TRIAL_CLAUDE || (wanted.some((w) => ['claude', 'addon'].includes(w)) ? which('claude') : '');
 const CODEX = process.env.QYA_TRIAL_CODEX || (wanted.includes('codex') ? which('codex') : '');
+const GEMINI = process.env.QYA_TRIAL_GEMINI || (wanted.includes('gemini') ? which('gemini') : '');
+const PROGRAMS = { claude: CLAUDE, codex: CODEX, gemini: GEMINI };
+// What Gemini CLI does unasked, as `yes` or `no` per session: send usage statistics to
+// play.googleapis.com, ask the npm registry for its own newest version (the update check),
+// and make the further registry requests of its attempt to install it (the stand-in announces
+// a newer version, so the attempt starts; npm's own request for the package answers 404, so nothing is installed). Quiet alone leaves all
+// three, as both groups are opt-in. Each candidate is tried on top of quiet; the loop detection
+// switch removes nothing in a session this short, which is why the list does not carry it.
+const ON = { uploads: 'yes', check: 'yes', install: 'yes' };
+const GEMINI_SESSIONS = [
+  { name: 'factory', quiet: false, ...ON },
+  { name: 'quiet', quiet: true, ...ON },
+  { name: 'quiet+usage-statistics', quiet: true, extra: [['privacy', 'usageStatisticsEnabled', 'false']], ...ON, uploads: 'no' },
+  { name: 'quiet+update-check', quiet: true, extra: [['general', 'enableAutoUpdateNotification', 'false']], ...ON, check: 'no', install: 'no' },
+  { name: 'quiet+auto-update', quiet: true, extra: [['general', 'enableAutoUpdate', 'false']], ...ON, install: 'no' },
+  { name: 'quiet+loop-detection', quiet: true, extra: [['model', 'disableLoopDetection', 'true']], ...ON },
+  { name: 'quiet-all', quiet: true, flags: ['--telemetry', '--updates'], uploads: 'no', check: 'no', install: 'no' },
+];
 
 /** Downloads the pinned add-on with Claude Code itself, before the network is cut. */
 function prepareAddon() {
@@ -68,8 +86,22 @@ async function main() {
   let claudeFactory;
   try {
     const jobs = [];
+    for (const spec of wanted.includes('gemini') ? GEMINI_SESSIONS : []) {
+      jobs.push((async () => {
+        const extra = (spec.extra ?? []).map(([group, key, raw]) => ({ path: [group, key], raw }));
+        const outcome = await measureSession({ agent: 'gemini', program: GEMINI, results, work, authority, name: `gemini-${spec.name.replace('+', '-plus-')}`, quiet: spec.quiet, flags: spec.flags, extra });
+        const contacted = (found) => (found ? 'yes' : 'no');
+        const registry = outcome.endpoints.filter((e) => e.startsWith('GET registry.npmjs.org/'));
+        // Gemini CLI asks for %2F (capital F); npm's install attempt asks for %2f. Only that case tells them apart.
+        const own = (e) => e.endsWith('/@google%2Fgemini-cli');
+        check(`gemini ${spec.name}: uploads to play.googleapis.com`, spec.uploads, contacted(outcome.endpoints.some((e) => e.startsWith('POST play.googleapis.com/'))));
+        check(`gemini ${spec.name}: update check at the registry`, spec.check, contacted(registry.some(own)));
+        check(`gemini ${spec.name}: attempt to install a newer version`, spec.install, contacted(registry.some((e) => !own(e))));
+        check(`gemini ${spec.name}: ordered file`, 'ok', outcome.file);
+      })());
+    }
     for (const agent of ['claude', 'codex'].filter((a) => wanted.includes(a))) {
-      const program = agent === 'claude' ? CLAUDE : CODEX;
+      const program = PROGRAMS[agent];
       jobs.push(...['factory', 'quiet'].map(async (mode, i) => {
         const pending = measureSession({ agent, program, results, work, authority, name: `${agent}-${mode}`, quiet: mode === 'quiet' });
         if (agent === 'claude' && mode === 'factory') claudeFactory = pending;
@@ -101,7 +133,7 @@ async function main() {
     await Promise.all(jobs);
     if (wanted.includes('addon')) await addonTrial(work, authority, check);
     summary.versions = {};
-    for (const [name, program] of [['claude', CLAUDE], ['codex', CODEX]]) {
+    for (const [name, program] of Object.entries(PROGRAMS)) {
       if (program) summary.versions[name] = execFileSync(program, ['--version'], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: work } }).trim();
     }
   } finally {
@@ -175,7 +207,7 @@ async function addonTrial(work, authority, check) {
 
 const made = wanted.includes('addon') && !process.env.QYA_TRIAL_ADDONS && !process.env.QYA_TRIAL_ISOLATED;
 const addons = made ? prepareAddon() : process.env.QYA_TRIAL_ADDONS ?? '';
-const outside = isolate(fileURLToPath(import.meta.url), wanted, { QYA_TRIAL_CLAUDE: CLAUDE, QYA_TRIAL_CODEX: CODEX, QYA_TRIAL_ADDONS: addons });
+const outside = isolate(fileURLToPath(import.meta.url), wanted, { QYA_TRIAL_CLAUDE: CLAUDE, QYA_TRIAL_CODEX: CODEX, QYA_TRIAL_GEMINI: GEMINI, QYA_TRIAL_ADDONS: addons });
 if (outside) {
   process.exitCode = await outside;
   if (made) fs.rmSync(addons, { recursive: true, force: true });

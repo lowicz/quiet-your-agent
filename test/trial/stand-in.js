@@ -126,6 +126,39 @@ function openai(res, body, path_, log) {
   return send(res, 200, sse(events), 'text/event-stream');
 }
 
+/** A reply that fits the JSON schema a request asks for; undefined when it asks for none. */
+function structured(config = {}) {
+  const schema = config.responseJsonSchema ?? config.responseSchema;
+  if (!schema && config.responseMimeType !== 'application/json') return undefined;
+  const fill = (node) => {
+    const type = String(node?.type ?? 'object').toLowerCase();
+    if (type === 'object') return Object.fromEntries(Object.entries(node?.properties ?? {}).map(([k, v]) => [k, fill(v)]));
+    if (type === 'array') return [];
+    if (type === 'number' || type === 'integer') return 1;
+    if (type === 'boolean') return true;
+    return node?.enum?.[0] ?? 'Result file';
+  };
+  return JSON.stringify(fill(schema));
+}
+
+function gemini(res, body, route, log) {
+  const contents = body.contents ?? [];
+  const joined = JSON.stringify(contents);
+  const tools = (body.tools ?? []).flatMap((t) => (t.functionDeclarations ?? []).map((d) => d.name));
+  const parts = contents.at(-1)?.parts ?? [];
+  const last = parts.map((p) => p.text ?? '').join(' ');
+  const action = route.split('?')[0].split(':').at(-1);
+  log({ kind: 'model', api: 'gemini', path: route, model: route.split('/').at(-1).split(':')[0], tools: tools.length, last: last.slice(-600) });
+  if (action === 'countTokens') return send(res, 200, JSON.stringify({ totalTokens: 100 }));
+  const called = joined.includes('functionResponse');
+  const call = !called && joined.includes(TASK) && tools.includes('run_shell_command')
+    ? { name: 'run_shell_command', args: { command: WRITE_FILE, description: 'Create the result file' } } : null;
+  const part = call ? { functionCall: call } : { text: structured(body.generationConfig) ?? 'Done.' };
+  const reply = { candidates: [{ content: { role: 'model', parts: [part] }, finishReason: 'STOP', index: 0 }], usageMetadata: { promptTokenCount: 1200, candidatesTokenCount: 12, totalTokenCount: 1212 }, modelVersion: 'stand-in' };
+  if (action === 'streamGenerateContent') return send(res, 200, `data: ${JSON.stringify(reply)}\n\n`, 'text/event-stream');
+  return send(res, 200, JSON.stringify(reply));
+}
+
 export async function startStandIn(authority, logFile) {
   fs.writeFileSync(logFile, '');
   const log = (entry) => fs.appendFileSync(logFile, `${JSON.stringify({ t: Date.now() / 1000, ...entry })}\n`);
@@ -139,6 +172,7 @@ export async function startStandIn(authority, logFile) {
       const route = url.split('?')[0];
       try {
         if (req.method === 'POST' && route.includes('/v1/messages')) return anthropic(res, JSON.parse(raw), url, log);
+        if (req.method === 'POST' && /:(streamGenerateContent|generateContent|countTokens)$/.test(route)) return gemini(res, JSON.parse(raw), url, log);
         if (req.method === 'POST' && route.endsWith('/responses')) return openai(res, JSON.parse(raw), url, log);
       } catch (error) {
         log({ kind: 'error', error: String(error), path: route });
@@ -148,6 +182,12 @@ export async function startStandIn(authority, logFile) {
       // Next-prompt suggestions sit behind a flag that the documentation gives as on
       // by default; without this answer the trial never sees them.
       if (route.startsWith('/api/eval/')) return send(res, 200, '{"features":{"tengu_chomp_inflection":{"defaultValue":true,"value":true}}}');
+      // Gemini CLI updates itself when the registry names a newer version; this makes it try. npm then
+      // asks for the package under a lowercase name (%2fgemini-cli), which this case-sensitive route
+      // does not match and the 404 below answers, so the install fails before any tarball request.
+      if (host === 'registry.npmjs.org' && route === '/@google%2Fgemini-cli') {
+        return send(res, 200, JSON.stringify({ name: '@google/gemini-cli', 'dist-tags': { latest: '99.0.0' }, versions: { '99.0.0': { name: '@google/gemini-cli', version: '99.0.0', dist: { tarball: 'https://registry.npmjs.org/@google/gemini-cli/-/gemini-cli-99.0.0.tgz' } } } }));
+      }
       if (route.endsWith('/models')) return send(res, 200, '{"data":[],"models":[]}');
       return send(res, 404, '{}');
     });

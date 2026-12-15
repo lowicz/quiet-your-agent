@@ -10,6 +10,7 @@ export const MEASURED_PLATFORMS = ['linux', 'darwin'];
 export const AGENTS = {
   claude: { name: 'Claude Code', command: 'claude', version: '2.1.347' },
   codex: { name: 'Codex', command: 'codex', version: '0.177.4' },
+  gemini: { name: 'Gemini CLI', command: 'gemini', version: '0.73.0' },
 };
 
 // `source` is where the switch is described: the vendor's documentation, or for
@@ -18,6 +19,8 @@ const CLAUDE_SETTINGS = 'https://code.claude.com/docs/en/settings-reference';
 const CLAUDE_ENV = 'https://code.claude.com/docs/en/env-vars';
 const CODEX_CONFIG = 'https://developers.openai.com/codex/config-reference';
 const CODEX_FEATURES = 'https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/features/src/lib.rs';
+
+const GEMINI_CONFIG = 'https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/reference/configuration.md';
 
 const SESSION = 'in a session of 3 prompts and a pause';
 const NOT_TRIGGERED = 'not measured (the trial session did not set it off)';
@@ -46,6 +49,19 @@ const codex = (id, title, key, extra = {}) => ({
   source: key.startsWith('features.') ? CODEX_FEATURES : CODEX_CONFIG,
   cost: NOT_TRIGGERED,
   measured: null,
+  group: 'default',
+  ...extra,
+});
+
+// `alias` is an older key that Gemini CLI still honours as the opposite of the listed one.
+const gemini = (id, title, key, extra = {}) => ({
+  id: `gemini-${id}`,
+  agent: 'gemini',
+  title,
+  file: 'gemini',
+  path: key.split('.'),
+  raw: 'false',
+  source: GEMINI_CONFIG,
   group: 'default',
   ...extra,
 });
@@ -158,6 +174,30 @@ export const ACTIONS = [
   codex('app-updates', 'Updater of the desktop app', 'features.in_app_updates', {
     group: 'updates',
     sideEffect: 'the desktop app stops updating itself',
+  }),
+
+  // Only switches the trial measured on Gemini CLI are listed. model.disableLoopDetection
+  // is left out: a session of 3 prompts and a pause never triggers loop detection, so
+  // the switch showed no effect and its cost was not observed.
+  gemini('usage-statistics', 'Usage statistics sent to Google', 'privacy.usageStatisticsEnabled', {
+    ...measured(`an upload of 4 to 9 KB to play.googleapis.com at start and another of about 77 KB at the end, in each of 5 sessions, ${SESSION}`, '0.73.0'),
+    date: '2026-12-15',
+    group: 'telemetry',
+    sideEffect: 'Google no longer receives usage statistics',
+  }),
+  gemini('update-check', 'Update check at startup and the notice about a new version', 'general.enableAutoUpdateNotification', {
+    alias: 'general.disableUpdateNag',
+    ...measured(`1 request to registry.npmjs.org ${SESSION}`, '0.73.0'),
+    date: '2026-12-15',
+    group: 'updates',
+    sideEffect: 'you are not told about new versions, including security fixes, and Gemini CLI stops updating itself',
+  }),
+  gemini('auto-update', 'Installs a new version of itself', 'general.enableAutoUpdate', {
+    alias: 'general.disableAutoUpdate',
+    ...measured(`3 more requests to registry.npmjs.org when a newer version exists, then it installs it, ${SESSION}`, '0.73.0'),
+    date: '2026-12-15',
+    group: 'updates',
+    sideEffect: 'you update Gemini CLI yourself; you are still told about new versions',
   }),
 
   ...LISTED.switches.map(fromWatch),

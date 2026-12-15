@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PACKAGES = { claude: '@anthropic-ai/claude-code', codex: '@openai/codex' };
+const PACKAGES = { claude: '@anthropic-ai/claude-code', codex: '@openai/codex', gemini: '@google/gemini-cli' };
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 /** The version a release channel (an npm dist-tag) points at, or '' when the package has no such tag. */

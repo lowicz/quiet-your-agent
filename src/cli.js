@@ -9,7 +9,7 @@ import { undo } from './undo.js';
 const USAGE = `quiet-your-agent - see and turn off what your coding agents do unasked
 
 Usage:
-  quiet-your-agent scan           what Claude Code, Codex and listed add-ons do unasked
+  quiet-your-agent scan           what Claude Code, Codex, Gemini CLI and listed add-ons do unasked
   quiet-your-agent quiet          show each change, ask, then write it
   quiet-your-agent undo           take back what quiet changed
 
@@ -28,7 +28,7 @@ Options for quiet:
   --yes                do not ask
   --unmeasured-system  write on a system the list was not measured on
 
-It reads CLAUDE_CONFIG_DIR and CODEX_HOME. It never connects to the internet.`;
+It reads CLAUDE_CONFIG_DIR, CODEX_HOME and GEMINI_CLI_HOME. It never connects to the internet.`;
 
 const SCAN_FLAGS = { '--json': 'json', '--check': 'check' };
 const PRINT = /^--print(?:=(.*))?$/;

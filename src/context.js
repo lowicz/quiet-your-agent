@@ -23,12 +23,17 @@ export function makeContext(env = process.env, platform = process.platform) {
   const home = path.resolve(env.HOME || os.homedir());
   const claudeDir = path.resolve(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'));
   const codexDir = path.resolve(env.CODEX_HOME || path.join(home, '.codex'));
+  // GEMINI_CLI_HOME replaces the home folder itself; the .gemini folder sits inside it.
+  const geminiDir = path.resolve(env.GEMINI_CLI_HOME || home, '.gemini');
+  const systemSettings = env.GEMINI_CLI_SYSTEM_SETTINGS_PATH
+    || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/settings.json' : '/etc/gemini-cli/settings.json');
   return {
     env,
     platform,
     home,
     claudeDir,
     codexDir,
+    geminiDir,
     stateDir: path.join(path.resolve(env.XDG_STATE_HOME || path.join(home, '.local', 'state')), 'quiet-your-agent'),
     files: {
       claude: { path: path.join(claudeDir, 'settings.json'), doc: jsonDoc },
@@ -37,12 +42,17 @@ export function makeContext(env = process.env, platform = process.platform) {
       claudeGlobal: { path: env.CLAUDE_CONFIG_DIR ? path.join(claudeDir, '.claude.json') : path.join(home, '.claude.json'), doc: jsonDoc },
       codex: { path: path.join(codexDir, 'config.toml'), doc: tomlDoc },
       ...Object.fromEntries(profileFiles(codexDir)),
+      gemini: { path: path.join(geminiDir, 'settings.json'), doc: jsonDoc },
       // The add-on reads this path under the home folder, whatever CLAUDE_CONFIG_DIR says.
       dak: { path: path.join(home, '.data_agent_kit', 'config.json'), doc: jsonDoc },
     },
     managed: {
       claude: platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code',
       codex: '/etc/codex',
+      // Gemini CLI reads one system settings file; this variable moves it.
+      gemini: systemSettings,
+      // Read by Gemini CLI below the user's file, from beside the system file; never written here either.
+      geminiDefaults: env.GEMINI_CLI_SYSTEM_DEFAULTS_PATH || path.join(path.dirname(systemSettings), 'system-defaults.json'),
     },
   };
 }
@@ -65,7 +75,7 @@ function onPath(ctx, command) {
 /** { present, version } of an agent; version is null when it cannot be asked. */
 export function findAgent(ctx, agent, command) {
   const program = onPath(ctx, command);
-  const dir = agent === 'claude' ? ctx.claudeDir : ctx.codexDir;
+  const dir = { claude: ctx.claudeDir, codex: ctx.codexDir, gemini: ctx.geminiDir }[agent];
   if (!program) return { present: fs.existsSync(dir), installed: false, version: null };
   const run = spawnSync(program, ['--version'], { env: ctx.env, cwd: os.tmpdir(), encoding: 'utf8', timeout: 10000 });
   const version = /\d+\.\d+\.\d+[^\s]*/.exec(run.stdout ?? '')?.[0] ?? null;

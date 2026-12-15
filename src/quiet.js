@@ -9,10 +9,21 @@ import { printPlan } from './print.js';
 
 const inside = (file, dir) => !path.relative(dir, file).startsWith('..') && !path.isAbsolute(path.relative(dir, file));
 
+// A link resolves to real paths (on macOS /etc and /var sit under /private), so a company
+// location is compared by its real path too.
+const real = (location) => {
+  try {
+    return fs.realpathSync(location);
+  } catch {
+    return location;
+  }
+};
+
 /** Company settings and add-on files are never written, even through a link. */
 function forbidden(ctx, file) {
   const target = realTarget(file);
-  if (inside(target, ctx.managed.claude) || inside(target, ctx.managed.codex)) return 'it leads to company settings';
+  const company = [ctx.managed.claude, ctx.managed.codex, ctx.managed.gemini, ctx.managed.geminiDefaults].filter(Boolean);
+  if (company.some((location) => inside(target, location) || inside(target, real(location)))) return 'it leads to company settings';
   const plugins = path.join(ctx.claudeDir, 'plugins');
   if (fs.existsSync(plugins) && inside(target, fs.realpathSync(plugins))) return 'it leads into an add-on folder';
   return null;
@@ -137,7 +148,7 @@ export async function quiet(ctx, out, ask, options) {
   }
   const found = inspect(ctx);
   if (!Object.values(found.agents).some((a) => a.present)) {
-    out('No Claude Code or Codex found. Nothing changed.');
+    out('No Claude Code, Codex or Gemini CLI found. Nothing changed.');
     return 0;
   }
   const { planned, addons, skipped } = plan(ctx, found, options);
@@ -148,7 +159,7 @@ export async function quiet(ctx, out, ask, options) {
     else skipped.push(`${addon.title}: the whole add-on stays on (--disable-addons turns it off)`);
   }
   const { files, refused } = prepare(ctx, found, planned);
-  const used = { claude: found.agents.claude.present, claudeGlobal: found.agents.claude.present, codex: found.agents.codex.present, dak: found.addons.some((a) => a.addon.id === 'data-agent-kit') };
+  const used = { claude: found.agents.claude.present, claudeGlobal: found.agents.claude.present, codex: found.agents.codex.present, gemini: found.agents.gemini.present, dak: found.addons.some((a) => a.addon.id === 'data-agent-kit') };
   for (const [name, config] of Object.entries(found.files)) {
     if ((used[name] ?? (name.startsWith('codex-profile:') && used.codex)) && config.error) refused.push({ path: config.path, reason: config.error });
   }

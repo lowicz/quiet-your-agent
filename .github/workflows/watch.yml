@@ -1,5 +1,5 @@
-# Keeps the list of switches current: every day, tries each new Claude Code and
-# Codex version and opens a pull request that either records it as checked or
+# Keeps the list of switches current: every day, tries each new Claude Code, Codex
+# and Gemini CLI version and opens a pull request that either records it as checked or
 # proposes a change to the list. A person merges it; the job never writes to main.
 # It also follows the add-ons of the list: when the official plugin catalog moves
 # an add-on's pinned commit, the add-on's trial runs at the new commit and a pull
@@ -11,10 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       agent:
-        description: Agent to check, or both
+        description: Agent to check, or all
         type: choice
-        options: [both, claude, codex]
-        default: both
+        options: [all, claude, codex, gemini]
+        default: all
       from:
         description: Older version to compare with (leave empty for the recorded one)
         type: string
@@ -61,7 +61,7 @@ jobs:
       - run: npm test
       - name: Check each agent
         env:
-          AGENT: ${{ inputs.agent || 'both' }}
+          AGENT: ${{ inputs.agent || 'all' }}
           FROM: ${{ inputs.from }}
           TO: ${{ inputs.to }}
           DRY: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
@@ -71,8 +71,8 @@ jobs:
           [ -n "$FROM" ] && args+=(--from "$FROM")
           [ -n "$TO" ] && args+=(--to "$TO")
           if [ "$DRY" = "true" ]; then args+=(--dry-run); else args+=(--publish); fi
-          for agent in claude codex; do
-            if [ "$AGENT" = both ] || [ "$AGENT" = "$agent" ]; then
+          for agent in claude codex gemini; do
+            if [ "$AGENT" = all ] || [ "$AGENT" = "$agent" ]; then
               # A proposal branch must start from the default branch each time.
               git checkout -q "${GITHUB_REF_NAME}"
               node watch/watch.js run "$agent" "${args[@]}" --results "$RUNNER_TEMP/watch/$agent"

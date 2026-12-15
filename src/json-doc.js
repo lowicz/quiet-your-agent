@@ -1,6 +1,30 @@
 // Claude Code ignores a settings file that has comments or trailing commas, so
-// only strict JSON (a leading BOM is accepted) counts as readable here.
+// only strict JSON (a leading BOM is accepted) counts as readable here. Gemini CLI
+// does accept comments; editing such a file would have to keep them, so it is refused too.
 export class Unreadable extends Error {}
+
+/** Gemini CLI reads its settings with comments taken out; this does the same, leaving strings alone. */
+export function withoutComments(text) {
+  let out = '';
+  for (let at = 0; at < text.length; at++) {
+    const c = text[at];
+    if (c === '"') {
+      let end = at + 1;
+      while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1;
+      out += text.slice(at, end + 1);
+      at = end;
+    } else if (c === '/' && text[at + 1] === '/') {
+      while (at < text.length && text[at] !== '\n') at++;
+      out += '\n';
+    } else if (c === '/' && text[at + 1] === '*') {
+      const end = text.indexOf('*/', at + 2);
+      at = end === -1 ? text.length : end + 1;
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
 
 const WS = new Set([' ', '\t', '\n', '\r']);
 
@@ -58,7 +82,14 @@ function parse(text) {
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (error) {
-    throw new Unreadable(`not valid JSON (${error.message})`);
+    let hint = '';
+    try {
+      JSON.parse(withoutComments(text).replace(/^\uFEFF/, ''));
+      hint = '; it has comments, which are not edited here';
+    } catch {
+      // Something other than comments is wrong with it.
+    }
+    throw new Unreadable(`not valid JSON (${error.message}${hint})`);
   }
   if (data === null || typeof data !== 'object' || Array.isArray(data)) {
     throw new Unreadable('the file does not hold a JSON object');

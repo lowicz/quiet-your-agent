@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { tomlDoc } from '../src/toml-doc.js';
 import { ADDONS, commitOf } from '../src/catalog.js';
-import { installAddons, ok, sandbox } from './helpers.js';
+import { installAddons, ok, sandbox, withGemini } from './helpers.js';
 
 const SETTINGS = '{\n  "model": "opus",\n  "env": { "FOO": "1" }\n}\n';
 const home = (t) => sandbox(t, { '.claude/settings.json': SETTINGS, '.codex/config.toml': 'model = "gpt"\n' });
@@ -21,7 +21,7 @@ test('scan --json prints the versioned schema', async (t) => {
   const data = json(await box.run(['scan', '--json']));
   assert.equal(data.schemaVersion, 1);
   assert.deepEqual(data.tool, { name: 'quiet-your-agent', version: JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version });
-  assert.deepEqual(data.agents.map((a) => [a.id, a.version, a.listCheck]), [['claude', '2.1.347', 'measured'], ['codex', '0.177.4', 'measured']]);
+  assert.deepEqual(data.agents.map((a) => [a.id, a.version, a.listCheck]), [['claude', '2.1.347', 'measured'], ['codex', '0.177.4', 'measured'], ['gemini', null, 'measured']]);
   const survey = data.items.find((i) => i.id === 'claude-survey');
   assert.equal(survey.state, 'on');
   assert.deepEqual(survey.switch, { file: box.file('.claude/settings.json'), keys: ['env', 'CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY'], value: '1', wholeAddon: false });
@@ -161,6 +161,16 @@ test('quiet --print=managed targets the organization files and leaves out the ad
   assert.match(output, /^# not an organization setting, left out: .*config\.json$/m);
   const mac = ok(await box.run(['quiet', '--print=managed'], { platform: 'darwin' }));
   assert.match(mac, /^# \/Library\/Application Support\/ClaudeCode\/managed-settings\.json$/m);
+});
+
+test('quiet --print=managed gives Gemini CLI its system settings file, which overrides the user\'s', async (t) => {
+  const box = home(t);
+  withGemini(box);
+  const output = ok(await box.run(['quiet', '--print=managed', '--telemetry']));
+  assert.match(output, /^# \/etc\/gemini-cli\/settings\.json\n\{\n  "privacy": \{\n    "usageStatisticsEnabled": false/m);
+  assert.doesNotMatch(output, /not an organization setting, left out: .*\.gemini/);
+  const mac = ok(await box.run(['quiet', '--print=managed', '--telemetry'], { platform: 'darwin' }));
+  assert.match(mac, /^# \/Library\/Application Support\/GeminiCli\/settings\.json$/m);
 });
 
 test('flags are checked per command', async (t) => {
