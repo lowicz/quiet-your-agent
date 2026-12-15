@@ -26,6 +26,7 @@ export function makeContext(env = process.env, platform = process.platform) {
   return {
     env,
     platform,
+    home,
     claudeDir,
     codexDir,
     stateDir: path.join(path.resolve(env.XDG_STATE_HOME || path.join(home, '.local', 'state')), 'quiet-your-agent'),

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { ADDONS, AGENTS, DATE, MEASURED_PLATFORMS, NO_SWITCH, checkedVersions } from './catalog.js';
 import { sha, writeAtomic } from './files.js';
 import { ensureStateDir } from './journal.js';
+import { failing, report } from './report.js';
 import { addonSwitch, inspect } from './inspect.js';
 import { Unreadable } from './json-doc.js';
 
@@ -134,4 +135,18 @@ export function scan(ctx, out) {
     out(`\nWarning: could not save the record that the next scan compares with (${error instanceof Unreadable ? 'the folder is read-only' : error.code ?? error.message}): ${ctx.stateDir}. Everything above is still correct.`);
   }
   return 0;
+}
+
+/** scan --json and scan --check: read-only, so nothing is written, not even the record of the last scan. */
+export function scanData(ctx, out, { json = false, check = false }) {
+  const data = report(ctx);
+  const bad = check ? failing(data) : [];
+  if (json) out(JSON.stringify(data, null, 2));
+  else {
+    for (const item of bad) {
+      out(`${item.state === 'on' ? 'on' : 'unreadable'}: ${item.title} (${item.agent}); switch: ${show(item.switch.keys, JSON.stringify(item.switch.value))} in ${item.switch.file}${item.note ? `; ${item.note}` : ''}`);
+    }
+    out(bad.length ? `${bad.length} listed item${bad.length === 1 ? ' is' : 's are'} on or unreadable.` : 'Nothing listed is on.');
+  }
+  return bad.length ? 1 : 0;
 }

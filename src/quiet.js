@@ -5,6 +5,7 @@ import { assertReplaceable, load, lockedFile, onlyEdited, realTarget, sha, write
 import { addonSwitch, inspect } from './inspect.js';
 import { readJournal, saveJournal } from './journal.js';
 import { Unreadable } from './json-doc.js';
+import { printPlan } from './print.js';
 
 const inside = (file, dir) => !path.relative(dir, file).startsWith('..') && !path.isAbsolute(path.relative(dir, file));
 
@@ -203,4 +204,16 @@ export async function quiet(ctx, out, ask, options) {
   }
   out('Restart running agent sessions for this to apply. "quiet-your-agent undo" puts it back.');
   return failed ? 1 : 0;
+}
+
+/** quiet --print: the keys quiet would write now, printed and never written. Add-ons that can only be turned off whole need --disable-addons, since there is no one to ask. */
+export function print(ctx, out, options, format) {
+  const found = inspect(ctx);
+  const { planned, addons, skipped } = plan(ctx, found, options);
+  for (const addon of addons) {
+    if (options.disableAddons) planned.push(addon);
+    else skipped.push(`${addon.title}: the whole add-on stays on (--disable-addons includes it)`);
+  }
+  printPlan(ctx, { planned, skipped }, format, out);
+  return 0;
 }
