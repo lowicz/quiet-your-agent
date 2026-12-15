@@ -31,6 +31,7 @@ const MOST_FLAGGED_READS = 40;
  * Decides what to do about every listed add-on. All outside reads come in through `deps`:
  *   trial(id, sha): { checks, factory, off } or null    readFile({ repo, sha, file }): text or null
  *   hooks(plugin): lines of its hooks that look like network calls
+ *   hookReading({ repo, sha, path }): { commands, lines } of the add-on's hooks at a commit, or null
  */
 export async function watchAddons({ catalog, reviewed, deps, only, addons = ADDONS }) {
   const out = [];
@@ -60,7 +61,9 @@ async function examineMove(addon, { from, to }, deps) {
   const after = await deps.trial(addon.id, to);
   const { file, range } = codeLink(addon);
   const lines = file ? sameLines(await deps.readFile({ repo: pin.repo, sha: from, file }), await deps.readFile({ repo: pin.repo, sha: to, file }), range) : null;
-  const judged = judgeAddon({ before, after, lines });
+  const where = { repo: pin.repo, path: pin.path };
+  const hooks = { before: await deps.hookReading({ ...where, sha: from }), after: await deps.hookReading({ ...where, sha: to }) };
+  const judged = judgeAddon({ before, after, lines, hooks });
   const manifest = await deps.readFile({ repo: pin.repo, sha: to, file: `${pin.path ? `${pin.path}/` : ''}.claude-plugin/plugin.json` });
   let version = null;
   try { version = manifest ? JSON.parse(manifest).version ?? null : null; } catch { /* a manifest that does not parse keeps the listed version */ }
@@ -96,26 +99,26 @@ function realDeps(tmp, results) {
     readFile: ({ repo, sha, file }) => {
       try { return readFileAt(tmp, { repo, sha, file }); } catch { return null; }
     },
-    hooks(plugin) {
-      const source = sourceOf(plugin);
-      const dir = path.join(tmp, `plugin-${plugin.name}`);
+    hookReading({ repo, sha, path: sub }) {
+      const dir = fs.mkdtempSync(path.join(tmp, 'hooks-'));
       try {
-        fetchPinned(dir, { repo: source.repo, sha: source.sha, sparse: source.path ? [`/${source.path}/`] : [] });
+        fetchPinned(dir, { repo, sha, sparse: sub ? [`/${sub}/`] : [] });
       } catch {
-        return [];
+        return null;
       }
-      const base = path.join(dir, source.path);
+      const base = path.join(dir, sub);
       const read = (f) => { try { return fs.readFileSync(path.join(base, f), 'utf8'); } catch { return null; } };
       const json = (f) => { try { return JSON.parse(read(f)); } catch { return null; } };
       const manifest = json('.claude-plugin/plugin.json');
       const declared = typeof manifest?.hooks === 'string' ? [json(manifest.hooks)] : [manifest?.hooks];
       const hooks = [...declared, json('hooks/hooks.json'), json('.claude-plugin/hooks.json'), json('hooks.json')].filter(Boolean);
-      const evidence = [];
-      for (const command of hooks.flatMap(hookCommands)) {
-        evidence.push(...networkLines(command));
-        for (const script of scriptsIn(command)) evidence.push(...networkLines(read(script) ?? ''));
-      }
-      return [...new Set(evidence)];
+      const commands = [...new Set(hooks.flatMap(hookCommands))];
+      const lines = commands.flatMap((c) => [...networkLines(c), ...scriptsIn(c).flatMap((s) => networkLines(read(s) ?? ''))]);
+      return { commands, lines: [...new Set(lines)] };
+    },
+    hooks(plugin) {
+      const source = sourceOf(plugin);
+      return this.hookReading({ repo: source.repo, sha: source.sha, path: source.path })?.lines ?? [];
     },
   };
 }

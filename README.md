@@ -238,8 +238,9 @@ listed add-on the job compares the catalog's commit with the list's:
 - **Another commit of the same folder:** the add-on's trial (`npm run trial:addons`)
   runs offline at the old and at the new commit, as installed and with the
   author's switch set. When both commits contact the same hosts with the same
-  requests, the switch still stops them, and the lines the list links to are
-  unchanged, the job opens a pull request (one per add-on) that moves the pin
+  requests, the switch still stops them, the lines the list links to are
+  unchanged, and no hook gained a command or a network call (the job also reads
+  every hook the trial does not run), the job opens a pull request (one per add-on) that moves the pin
   in `src/catalog.js`, `docs/addons.md` and the install record the tests use, and
   records the measured result in `src/list.json`. GitHub merges it by itself once
   its checks pass (the repository setting that allows auto-merge is needed;

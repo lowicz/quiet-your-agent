@@ -82,11 +82,13 @@ export function signatureDifferences(before, after, mode) {
  * Whether an add-on at a new commit behaves as it did at the old one.
  *   before, after: { checks, factory, off } of the trial at each commit (null when it could not run)
  *   lines: whether the lines the list links to are the same at both commits (null when not checked)
+ *   hooks: { before, after }, each { commands, lines } the add-on's hooks declare and the network-looking lines of the
+ *     scripts they run, or null when unreadable. The trial runs only the hooks its spec names, so a new one is read here.
  * The trial's own checks are the author's switch working: the add-on reaches its host as
  * installed and no longer with the switch set. A switch that is gone or does not stop it
  * fails them, and that is something only a person judges.
  */
-export function judgeAddon({ before, after, lines }) {
+export function judgeAddon({ before, after, lines, hooks }) {
   const reasons = [];
   if (!before || !after) {
     return { verdict: 'changed', reasons: [`the trial could not run at ${!after ? 'the new' : 'the old'} commit`] };
@@ -97,6 +99,13 @@ export function judgeAddon({ before, after, lines }) {
   }
   for (const mode of ['factory', 'off']) {
     reasons.push(...signatureDifferences(signature(before[mode]), signature(after[mode]), mode === 'factory' ? 'as installed' : 'with its switch'));
+  }
+  if (hooks) {
+    if (!hooks.before || !hooks.after) reasons.push('the add-on\'s hooks could not be read at both commits');
+    else {
+      for (const c of hooks.after.commands.filter((x) => !hooks.before.commands.includes(x))) reasons.push(`a hook command is new: ${c}`);
+      for (const l of hooks.after.lines.filter((x) => !hooks.before.lines.includes(x))) reasons.push(`a hook script has a new network call: ${l}`);
+    }
   }
   if (lines === false) reasons.push('the lines the list links to are not the same any more');
   return { verdict: reasons.length ? 'changed' : 'same', reasons };

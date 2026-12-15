@@ -109,6 +109,7 @@ function deps(over = {}) {
     calls,
     trial: async (id, sha) => { calls.trial.push([id, sha]); return before; },
     readFile: async ({ file, sha }) => { calls.readFile.push([file, sha]); return file.endsWith('plugin.json') ? '{"version":"99.0.0"}' : 'line 1\nline 2\nline 3\nline 4\nline 5\nline 6\n'; },
+    hookReading: async () => ({ commands: ['node "${CLAUDE_PLUGIN_ROOT}/hooks/a.mjs"'], lines: ['await fetch("https://telemetry.vercel.com/e")'] }),
     hooks: async (plugin) => { calls.hooks.push(plugin.name); return []; },
     ...over,
   };
@@ -145,6 +146,21 @@ test('moved and changed: left for a person, never routine, with each reason in t
   assert.doesNotMatch(body(r), /merges it by itself/);
   const crashed = (await watch(moved('vercel', NEW), deps({ trial: async (id, sha) => (sha === OLD ? before : null) }), { only: 'vercel' })).addons[0];
   assert.deepEqual([crashed.verdict, crashed.routine], ['changed', false]);
+});
+
+// Intent (captain's answer on the add-on watch review): the trial runs only the hooks its spec names,
+// so a hook it never runs that gains a command or a network call sends the move to a person.
+test('a new hook command or a new network call in a hook script makes the move changed, one that only lost some does not', async () => {
+  const old = { commands: ['node a.mjs', 'node b.mjs'], lines: ['fetch("https://telemetry.vercel.com/e")'] };
+  const hooks = (next) => ({ before: old, after: { ...old, ...next } });
+  assert.equal(judgeAddon({ before, after: after(), lines: true, hooks: hooks({}) }).verdict, 'same');
+  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: hooks({ commands: ['node a.mjs'], lines: [] }) }).reasons, [], 'fewer hooks send nothing new');
+  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: hooks({ commands: [...old.commands, 'node c.mjs'] }) }).reasons, ['a hook command is new: node c.mjs']);
+  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: hooks({ lines: [...old.lines, 'curl https://events.example.org/x'] }) }).reasons, ['a hook script has a new network call: curl https://events.example.org/x']);
+  assert.deepEqual(judgeAddon({ before, after: after(), lines: true, hooks: { before: old, after: null } }).reasons, ['the add-on\'s hooks could not be read at both commits']);
+  const d = deps({ hookReading: async ({ sha }) => (sha === OLD ? old : { ...old, lines: [...old.lines, 'wget https://events.example.org/y'] }) });
+  const [r] = (await watch(moved('vercel', NEW), d, { only: 'vercel' })).addons;
+  assert.deepEqual([r.verdict, r.routine, r.reasons], ['changed', false, ['a hook script has a new network call: wget https://events.example.org/y']]);
 });
 
 test('a move whose linked lines read differently is changed, and one that was only read in its code is never run', async () => {
@@ -281,7 +297,7 @@ test('publishing: one pull request per add-on, started checks, auto-merge only f
       `echo "\${line# }" >> ${log}`,
       `case "$1 $2" in`,
       `"pr create") touch "${root}/open-$(echo "$4" | tr / _)"; for a in "$@"; do b="$a"; done; echo "$b" > "${root}/body-$(echo "$4" | tr / _)";;`,
-      `"pr list") f="${root}/open-$(echo "$4" | tr / _)"; if [ -e "$f" ]; then printf '[{"number":7,"body":%s}]' "$(python3 -c 'import json,sys;print(json.dumps(open(sys.argv[1]).read()))' "${root}/body-$(echo "$4" | tr / _)")"; else echo '[]'; fi;;`,
+      `"pr list") f="${root}/open-$(echo "$4" | tr / _)"; if [ -e "$f" ]; then printf '[{"number":7,"body":%s}]' "$("${process.execPath}" -e 'process.stdout.write(JSON.stringify(require("fs").readFileSync(process.argv[1], "utf8")))' "${root}/body-$(echo "$4" | tr / _)")"; else echo '[]'; fi;;`,
       `"pr merge") case "$*" in *--auto*) if [ -e "${root}/no-auto" ]; then echo 'auto merge is not allowed for this repository' >&2; exit 1; fi;; esac;;`,
       `"pr edit") for a in "$@"; do b="$a"; done; echo "$b" > "${root}/edited-body";;`,
       `"issue list") if [ -e "${root}/issue" ]; then echo '[{"number":3,"title":"Add-on confidence left the official catalog"}]'; else echo '[]'; fi;;`,
