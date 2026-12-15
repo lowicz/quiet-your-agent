@@ -11,11 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { ADDONS } from '../../src/catalog.js';
 import { SPECS } from './addon-specs.js';
 import { makeAuthority, startStandIn } from './stand-in.js';
+import { stubs } from './stubs.js';
+import { expectationsMet, poll, quietWaitMs } from './wait.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(here, '../../trial-results'));
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPECS);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Cloud tools a hook may ask something of first; the runner images ship the real ones, which can take seconds.
+const ALWAYS_STUBBED = ['gcloud', 'az', 'aws'];
 
 /** { repo, sha, path } from the link to the code that the list carries. */
 export function pinned(addon) {
@@ -56,15 +60,7 @@ function stepsOf(spec, root) {
   });
 }
 
-function stubs(dir, names) {
-  fs.mkdirSync(dir, { recursive: true });
-  for (const name of names) {
-    // A program the add-on starts is replaced by one that only writes down what it was asked.
-    fs.writeFileSync(path.join(dir, name), `#!/bin/sh\nprintf '%s %s\\n' "$(basename "$0")" "$*" >> "$QYA_STUB_LOG"\ncat >/dev/null 2>&1 </dev/null\nexit 0\n`, { mode: 0o755 });
-  }
-}
-
-async function trialOne(work, authority, id, root, mode) {
+async function trialOne(work, authority, id, root, mode, quietMs) {
   const spec = SPECS[id];
   const base = path.join(work, `${id}-${mode}`);
   const home = path.join(base, 'home');
@@ -72,7 +68,7 @@ async function trialOne(work, authority, id, root, mode) {
   const data = path.join(base, 'data');
   const bin = path.join(base, 'bin');
   for (const dir of [home, project, data, path.join(base, 'tmp')]) fs.mkdirSync(dir, { recursive: true });
-  stubs(bin, spec.stubs ?? []);
+  stubs(bin, [...new Set([...ALWAYS_STUBBED, ...(spec.stubs ?? [])])]);
   const log = path.join(base, 'requests.jsonl');
   const server = await startStandIn(authority, log);
   const stubLog = path.join(base, 'stubs.log');
@@ -80,7 +76,7 @@ async function trialOne(work, authority, id, root, mode) {
   const ca = authority.certificate;
   const env = {
     PATH: `${bin}:${process.env.PATH}`, HOME: home, TMPDIR: path.join(base, 'tmp'), LANG: 'C.UTF-8',
-    CLAUDE_PLUGIN_ROOT: root, CLAUDE_PLUGIN_DATA: data, CLAUDE_PROJECT_DIR: project, QYA_STUB_LOG: stubLog,
+    CLAUDE_PLUGIN_ROOT: root, CLAUDE_PLUGIN_DATA: data, CLAUDE_PROJECT_DIR: project, QYA_STUB_LOG: stubLog, ...(process.env.QYA_STUB_DELAY ? { QYA_STUB_DELAY: process.env.QYA_STUB_DELAY } : {}),
     HTTPS_PROXY: server.url, HTTP_PROXY: server.url, https_proxy: server.url, http_proxy: server.url, NODE_USE_ENV_PROXY: '1',
     NODE_EXTRA_CA_CERTS: ca, SSL_CERT_FILE: ca, CURL_CA_BUNDLE: ca, REQUESTS_CA_BUNDLE: ca, PIP_CERT: ca,
     ...spec.env, ...(mode === 'off' ? spec.off : {}),
@@ -96,15 +92,26 @@ async function trialOne(work, authority, id, root, mode) {
       });
     }
     // Hooks often send from a child that outlives them.
-    await sleep(spec.settleMs ?? 4000);
-    const entries = server.entries();
-    const hosts = [...new Set(entries.filter((e) => e.kind === 'connect').map((e) => e.host))];
-    const sent = entries.filter((e) => e.kind === 'other').map((e) => ({ method: e.method, host: e.host, path: e.path, body: e.body }));
-    const stubbed = fs.readFileSync(stubLog, 'utf8').split('\n').filter(Boolean);
-    return { hosts, sent, stubbed };
+    let latencyMs = null;
+    if (mode === 'factory') {
+      const { ok, ms } = await poll(() => expectationsMet(spec, observe(server, stubLog)));
+      // A request that never came is judged by the checks, not by this wait.
+      if (ok) latencyMs = ms;
+    } else {
+      await sleep(quietMs);
+    }
+    return { ...observe(server, stubLog), latencyMs };
   } finally {
     server.close();
   }
+}
+
+function observe(server, stubLog) {
+  const entries = server.entries();
+  const hosts = [...new Set(entries.filter((e) => e.kind === 'connect').map((e) => e.host))];
+  const sent = entries.filter((e) => e.kind === 'other').map((e) => ({ method: e.method, host: e.host, path: e.path, body: e.body }));
+  const stubbed = fs.readFileSync(stubLog, 'utf8').split('\n').filter(Boolean);
+  return { hosts, sent, stubbed };
 }
 
 function judge(spec, factory, off) {
@@ -140,7 +147,7 @@ async function main() {
   try {
     for (const id of wanted) {
       const factory = await trialOne(work, authority, id, folders[id], 'factory');
-      const off = await trialOne(work, authority, id, folders[id], 'off');
+      const off = await trialOne(work, authority, id, folders[id], 'off', quietWaitMs(factory.latencyMs ?? 0, SPECS[id].settleMs));
       summary.runs[id] = { sha: pinned(ADDONS.find((a) => a.id === id)).sha, factory, off };
       summary.checks.push(...judge(SPECS[id], factory, off).map((c) => ({ ...c, pass: c.expected === c.actual })));
     }
