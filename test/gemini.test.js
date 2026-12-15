@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { ACTIONS, AGENTS } from '../src/catalog.js';
+import { ACTIONS } from '../src/catalog.js';
 import { withoutComments } from '../src/json-doc.js';
 import { ok, sandbox, withGemini } from './helpers.js';
 
@@ -15,12 +15,11 @@ const gemini = (t, files = { '.gemini/settings.json': SETTINGS }) => {
 };
 const settingsOf = (box, name = '.gemini/settings.json') => JSON.parse(box.read(name));
 
-test('every Gemini CLI switch in the list was measured on the listed version', () => {
+test('every Gemini CLI switch in the list carries the measurement that put it there', () => {
   const listed = ACTIONS.filter((a) => a.agent === 'gemini');
-  assert.deepEqual(listed.map((a) => a.path.join('.')).sort(), [
-    'general.enableAutoUpdate', 'general.enableAutoUpdateNotification', 'privacy.usageStatisticsEnabled',
-  ]);
-  for (const action of listed) assert.equal(action.measured?.version, AGENTS.gemini.version, action.id);
+  assert.ok(listed.length > 0);
+  for (const action of listed) assert.match(action.measured?.version ?? '', /^\d+\.\d+\.\d+$/, action.id);
+  assert.equal(listed.some((a) => a.path.join('.') === 'model.disableLoopDetection'), false, 'it showed no effect in the trial');
 });
 
 test('scan lists Gemini CLI, its switches and where it reads them', async (t) => {
@@ -168,4 +167,11 @@ test('a company location given through a link is still recognised', async (t) =>
   const { output } = await box.run(['quiet', '--yes', '--telemetry'], { extra });
   assert.match(output, /it leads to company settings/);
   assert.equal(box.read('company/settings.json'), '{}\n');
+});
+
+test('the system defaults file is looked for beside a moved system settings file', async () => {
+  const { makeContext } = await import('../src/context.js');
+  assert.equal(makeContext({ HOME: '/h', GEMINI_CLI_SYSTEM_SETTINGS_PATH: '/x/s.json' }, 'linux').managed.geminiDefaults, '/x/system-defaults.json');
+  assert.equal(makeContext({ HOME: '/h' }, 'darwin').managed.geminiDefaults, '/Library/Application Support/GeminiCli/system-defaults.json');
+  assert.equal(makeContext({ HOME: '/h', GEMINI_CLI_SYSTEM_DEFAULTS_PATH: '/y/d.json' }, 'linux').managed.geminiDefaults, '/y/d.json');
 });

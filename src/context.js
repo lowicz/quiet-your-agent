@@ -25,6 +25,8 @@ export function makeContext(env = process.env, platform = process.platform) {
   const codexDir = path.resolve(env.CODEX_HOME || path.join(home, '.codex'));
   // GEMINI_CLI_HOME replaces the home folder itself; the .gemini folder sits inside it.
   const geminiDir = path.resolve(env.GEMINI_CLI_HOME || home, '.gemini');
+  const systemSettings = env.GEMINI_CLI_SYSTEM_SETTINGS_PATH
+    || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/settings.json' : '/etc/gemini-cli/settings.json');
   return {
     env,
     platform,
@@ -48,11 +50,9 @@ export function makeContext(env = process.env, platform = process.platform) {
       claude: platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code',
       codex: '/etc/codex',
       // Gemini CLI reads one system settings file; this variable moves it.
-      gemini: env.GEMINI_CLI_SYSTEM_SETTINGS_PATH
-        || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/settings.json' : '/etc/gemini-cli/settings.json'),
-      // Read by Gemini CLI below the user's file; it is never written here either.
-      geminiDefaults: env.GEMINI_CLI_SYSTEM_DEFAULTS_PATH
-        || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/system-defaults.json' : '/etc/gemini-cli/system-defaults.json'),
+      gemini: systemSettings,
+      // Read by Gemini CLI below the user's file, from beside the system file; never written here either.
+      geminiDefaults: env.GEMINI_CLI_SYSTEM_DEFAULTS_PATH || path.join(path.dirname(systemSettings), 'system-defaults.json'),
     },
   };
 }

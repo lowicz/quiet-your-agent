@@ -113,7 +113,7 @@ export function geminiSchemaSwitches(schema, version) {
   const found = [];
   const walk = (node, path, depth) => {
     for (const [name, child] of Object.entries(node?.properties ?? {})) {
-      if (path.length === 0 && ['admin', '$schema'].includes(name)) continue;
+      if (path.length === 0 && name === 'admin') continue;
       const next = [...path, name];
       if (child.type === 'boolean' && child.default === true && !/^(disable|skip)/.test(name)) {
         found.push(candidate('gemini', `config-${next.join('-')}`, next.join('.'), false, firstSentence(child.description ?? next.join(' ')), geminiSchemaUrl(version), plain(child.description ?? '')));
