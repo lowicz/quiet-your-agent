@@ -222,8 +222,8 @@ test('scan names cost, state, switch, version and date, then what is new', async
 
 test('scan marks a version the list was not measured on', async (t) => {
   const box = home(t);
-  box.write('bin/claude', '#!/bin/sh\necho "2.1.350 (Claude Code)"\n');
-  assert.match(ok(await box.run(['scan'])), /not measured: the list was checked on 2\.1\.347, you have 2\.1\.350/);
+  box.write('bin/claude', '#!/bin/sh\necho "0.0.1 (Claude Code)"\n');
+  assert.match(ok(await box.run(['scan'])), /not measured: the list was checked on 2\.1\.347, you have 0\.0\.1/);
 });
 
 test('a company setting is reported and not overridden', async (t) => {
