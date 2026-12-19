@@ -19,6 +19,11 @@
         "version": "0.73.0",
         "date": "2026-12-15",
         "summary": "the version the list was measured on"
+      },
+      {
+        "version": "0.74.1",
+        "date": "2026-12-18",
+        "summary": "same result as 0.73.0"
       }
     ]
   },
