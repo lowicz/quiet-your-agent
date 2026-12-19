@@ -1,7 +1,7 @@
 {
   "agent": "codex",
-  "version": "0.177.4",
-  "date": "2026-12-15",
+  "version": "0.179.0",
+  "date": "2026-12-18",
   "sources": [
     "codex-feature-api-key-cyber-access-programs",
     "codex-feature-api-key-model-discovery",
@@ -27,6 +27,7 @@
     "codex-feature-defer-goal-tools",
     "codex-feature-deferred-tool-world-state",
     "codex-feature-enable-request-compression",
+    "codex-feature-external-agent-memory-import",
     "codex-feature-fast-mode",
     "codex-feature-gateway-setup-wizard",
     "codex-feature-gcp-setup-wizard",
@@ -70,6 +71,8 @@
     "codex-feature-system-proxy-fallback",
     "codex-feature-tool-call-mcp-elicitation",
     "codex-feature-tool-suggest",
+    "codex-feature-tui-extensions-statusline",
+    "codex-feature-tui-multi-backend",
     "codex-feature-tui-workspace",
     "codex-feature-ultrafast-mode",
     "codex-feature-unbounded-connection-retries",
@@ -107,7 +110,7 @@
     "factory": {
       "requests": 5,
       "processes": 3,
-      "diskMb": 480,
+      "diskMb": 415,
       "endpoints": [
         "GET api.github.com/repos/openai/codex/releases/latest",
         "GET api.github.com/repos/openai/plugins",
