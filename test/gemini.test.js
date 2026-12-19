@@ -33,8 +33,8 @@ test('scan lists Gemini CLI, its switches and where it reads them', async (t) =>
 
 test('scan marks a Gemini CLI version the list was not measured on', async (t) => {
   const box = gemini(t);
-  withGemini(box, '0.74.1');
-  assert.match(ok(await box.run(['scan'])), /not measured: the list was checked on 0\.73\.0, you have 0\.74\.1/);
+  withGemini(box, '0.0.1');
+  assert.match(ok(await box.run(['scan'])), /not measured: the list was checked on 0\.73\.0, you have 0\.0\.1/);
 });
 
 test('quiet alone leaves Gemini CLI as it is, because all its measured switches are opt-in', async (t) => {
