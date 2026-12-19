@@ -48,6 +48,40 @@ export function confine(command) {
 
 const quote = (text) => `'${String(text).replaceAll("'", "'\\''")}'`;
 
+/** The keyboard and the screen of the program that runs in a tmux session. */
+export function keyboard(tmux) {
+  const type = (text) => tmux('send-keys', '-l', text);
+  const enter = () => tmux('send-keys', 'Enter');
+  // A program that has not put the terminal in raw mode yet loses what is typed. It says whether the text showed
+  // and never throws: a session in which it does not goes on, and its own checks decide, so one switch that
+  // stops the program cannot end a whole run.
+  async function ready(text, seconds) {
+    for (let waited = 0; waited < seconds; waited += 1) {
+      if ((await tmux('capture-pane', '-p')).stdout.includes(text)) return true;
+      await sleep(1);
+    }
+    return false;
+  }
+  return {
+    ready,
+    async say(text, then) {
+      await type(text);
+      await sleep(1);
+      await enter();
+      await sleep(then);
+    },
+    // Gemini CLI 0.73.0 takes an Enter it reads within 30 ms of a character for a line break of pasted text, and
+    // drops one it reads before it has redrawn the typed text. A program that stood still while both were typed
+    // (a slow macOS runner) reads them together, so the Enter waits until the text is on the screen.
+    async submit(text, seconds) {
+      await type(text);
+      await ready(text, seconds);
+      await sleep(1);
+      await enter();
+    },
+  };
+}
+
 function terminal({ base, project, out, env }, program) {
   // Unix socket paths are short, and macOS temporary folders are not. The process
   // number is always 1 in the trial's own namespace, so a random part keeps two runs apart.
@@ -56,26 +90,11 @@ function terminal({ base, project, out, env }, program) {
   const command = `cd ${quote(project)} && env -i ${Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`).join(' ')} `
     + `${confine([program]).map(quote).join(' ')}; echo EXIT $?; sleep 900`;
   return {
+    ...keyboard(tmux),
     async start() {
       await tmux('new-session', '-d', '-x', '130', '-y', '45', '-s', 'a', command);
       await tmux('set', '-g', 'focus-events', 'on');
       await sleep(10);
-    },
-    // A program that has not put the terminal in raw mode yet loses what is typed. It says whether the text showed
-    // and never throws: a session in which it does not goes on, and its own checks decide, so one switch that
-    // stops the program cannot end a whole run.
-    async ready(pattern, seconds) {
-      for (let waited = 0; waited < seconds; waited += 1) {
-        if (pattern.test((await tmux('capture-pane', '-p')).stdout)) return true;
-        await sleep(1);
-      }
-      return false;
-    },
-    async say(text, then) {
-      await tmux('send-keys', '-l', text);
-      await sleep(1);
-      await tmux('send-keys', 'Enter');
-      await sleep(then);
     },
     // A raw focus report reaches the program only as input bytes.
     focus: (on) => tmux('send-keys', '-H', '1b', '5b', on ? '49' : '4f'),
@@ -267,12 +286,12 @@ async function geminiSession(place, program, { quiet, extra, flags }) {
   const term = terminal(place, program);
   try {
     await term.start();
-    await term.ready(/Type your message/, 90);
+    await term.ready('Type your message', 90);
     // Gemini CLI holds the shell command of the first prompt at a confirmation, and the next typed prompt is what
     // answers it. Typed while Gemini still initializes (a slow macOS runner), the prompts are queued and run at once,
     // and the second then cancels the pending command. So the follow-ups wait until the command is on the screen.
-    await term.say(PROMPTS[0], 1);
-    await term.ready(/Allow execution of/, 90);
+    await term.submit(PROMPTS[0], 90);
+    await term.ready('Allow execution of', 90);
     await sleep(2);
     for (const prompt of PROMPTS.slice(1)) await term.say(prompt, 12);
     await term.screen('after-prompts');
