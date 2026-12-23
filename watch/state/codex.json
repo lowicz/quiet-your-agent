@@ -1,7 +1,7 @@
 {
   "agent": "codex",
-  "version": "0.179.0",
-  "date": "2026-12-18",
+  "version": "0.180.0",
+  "date": "2026-12-23",
   "sources": [
     "codex-feature-api-key-cyber-access-programs",
     "codex-feature-api-key-model-discovery",
@@ -44,9 +44,9 @@
     "codex-feature-in-app-local-automation",
     "codex-feature-in-app-updates",
     "codex-feature-in-app-voice",
+    "codex-feature-incremental-exec-tools",
     "codex-feature-incremental-tools",
     "codex-feature-incremental-tools-legacy",
-    "codex-feature-incremental-tools-legacy-gcp",
     "codex-feature-instant-interrupt",
     "codex-feature-mcp-connection-sharing",
     "codex-feature-mcp-lazy-stdio-startup",
@@ -68,6 +68,7 @@
     "codex-feature-shell-tool",
     "codex-feature-skill-mcp-dependency-install",
     "codex-feature-sleep-tool",
+    "codex-feature-statsig-gates",
     "codex-feature-system-proxy-fallback",
     "codex-feature-tool-call-mcp-elicitation",
     "codex-feature-tool-suggest",
@@ -110,7 +111,7 @@
     "factory": {
       "requests": 5,
       "processes": 3,
-      "diskMb": 415,
+      "diskMb": 418,
       "endpoints": [
         "GET api.github.com/repos/openai/codex/releases/latest",
         "GET api.github.com/repos/openai/plugins",
@@ -119,6 +120,9 @@
         "GET raw.githubusercontent.com/openai/codex/main/announcement_tip.toml",
         "POST 127.0.0.1/mcp",
         "POST ab.chatgpt.com/otlp/v1/metrics",
+        "POST ab.chatgpt.com/v1/initialize",
+        "POST ab.chatgpt.com/v1/rgstr",
+        "POST ab.chatgpt.com/v1/sdk_exception",
         "UPGRADE api.openai.com/v1/responses"
       ],
       "file": "ok"
