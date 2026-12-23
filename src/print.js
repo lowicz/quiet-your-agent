@@ -61,7 +61,7 @@ const nixAttr = (data) => `{\n${toNix(data)}\n}`;
 
 /** Where organization settings go, and which of the planned files an organization cannot set. */
 function managedFiles(ctx, files) {
-  const places = { claude: path.join(ctx.managed.claude, 'managed-settings.json'), codex: path.join(ctx.managed.codex, 'managed_config.toml'), gemini: ctx.managed.gemini };
+  const places = { claude: path.join(ctx.managed.claude, 'managed-settings.json'), codex: path.join(ctx.managed.codex, 'managed_config.toml'), gemini: ctx.managed.gemini, qwen: ctx.managed.qwen };
   return {
     files: files.filter((f) => places[f.name]).map((f) => ({ ...f, file: places[f.name] })),
     unsupported: files.filter((f) => !places[f.name]),

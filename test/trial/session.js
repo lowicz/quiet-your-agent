@@ -204,6 +204,15 @@ export const steady = (route) => route.split('/')
   .map((part) => (/^(sdk-|[0-9a-f]{8}-|[0-9a-f]{16,}$|\d+\.\d+\.\d+)/i.test(part) ? '*' : part))
   .join('/');
 
+/** What a model request was for, from the text Qwen Code sends with it. */
+const purposeOf = (e) => {
+  if (e.system.includes('Write a short summary label')) return 'tool-use-label';
+  if (e.last.includes('Model asks to continue')) return 'next-prompt-suggestion';
+  if (e.system.includes('managed memory extraction')) return 'memory-extraction';
+  if (e.system.includes('Generate a concise title')) return 'title';
+  return 'conversation';
+};
+
 /** What the session did: model requests, what else it contacted, and what it left behind. */
 function measure(place, program) {
   const entries = place.server.entries();
@@ -212,6 +221,7 @@ function measure(place, program) {
   const contacted = entries.filter((e) => e.kind === 'other')
     .map((e) => `${e.method} ${e.host}${steady(e.path)}`);
   return {
+    purposes: [...new Set(entries.filter((e) => e.kind === 'model' && e.api === 'chat').map(purposeOf))].sort(),
     requests: entries.filter((e) => e.kind === 'model' && !e.path.includes('count_tokens')).length,
     processes: processes.length,
     diskMb: Math.round(copiedBytes(place.home) / 1e6),
@@ -309,6 +319,44 @@ async function geminiSession(place, program, { quiet, extra, flags }) {
   }
 }
 
+async function qwenSession(place, program, { quiet, extra, flags }) {
+  const qwenHome = path.join(place.home, '.qwen');
+  const settings = path.join(qwenHome, 'settings.json');
+  fs.mkdirSync(qwenHome, { recursive: true });
+  fs.writeFileSync(settings, `${JSON.stringify({
+    security: { auth: { selectedType: 'openai' } },
+    model: { name: 'qwen3-coder-plus' },
+    // The side calls (suggestions, tool-use labels) run on the fast model, which must be a configured one.
+    modelProviders: { openai: ['qwen3-coder-plus', 'qwen3-coder-flash'].map((id) => ({ id, name: id, envKey: 'OPENAI_API_KEY', baseUrl: 'https://api.example.com/v1' })) },
+    fastModel: 'qwen3-coder-flash',
+    tools: { approvalMode: 'yolo' },
+  }, null, 2)}\n`);
+  if (quiet) await quietTheHome(place, { PATH: `${path.dirname(program)}:${process.env.PATH}` }, flags);
+  addSwitches(settings, jsonDoc, extra);
+  fs.copyFileSync(settings, path.join(place.out, 'settings.json'));
+  place.env.OPENAI_API_KEY = 'sk-fake-trial';
+  const term = terminal(place, program);
+  try {
+    await term.start();
+    await term.ready('Type your message', 90);
+    await term.submit(PROMPTS[0], 90);
+    await sleep(14);
+    for (const prompt of PROMPTS.slice(1)) await term.say(prompt, 12);
+    await term.screen('after-prompts');
+    await term.focus(false);
+    await sleep(8);
+    await term.focus(true);
+    await sleep(4);
+    await term.say('/quit', 6);
+    await term.screen('quit');
+    await term.stop();
+    await sleep(3);
+    return measure(place, /node|qwen/i);
+  } finally {
+    await finish(term, place, /node|qwen/i);
+  }
+}
+
 /**
  * One session named `name`: the factory settings, or after `quiet`, with
  * `extra` switches written on top. `config` and `pullRequest` apply to Claude Code only;
@@ -316,5 +364,5 @@ async function geminiSession(place, program, { quiet, extra, flags }) {
  */
 export async function measureSession({ agent, program, results, work, authority, name, quiet = false, extra = [], flags = [], config, pullRequest }) {
   const place = await room(results, work, authority, name);
-  return ({ claude: claudeSession, codex: codexSession, gemini: geminiSession })[agent](place, program, { quiet, extra, flags, config, pullRequest });
+  return ({ claude: claudeSession, codex: codexSession, gemini: geminiSession, qwen: qwenSession })[agent](place, program, { quiet, extra, flags, config, pullRequest });
 }

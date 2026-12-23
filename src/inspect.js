@@ -40,12 +40,14 @@ function readManaged(ctx) {
     .map((name) => read(path.join(ctx.managed.codex, name), (text) => tomlDoc.data(text)))
     .filter(Boolean);
   const geminiData = [ctx.managed.gemini && read(ctx.managed.gemini, (text) => JSON.parse(withoutComments(text).replace(/^\uFEFF/, '')))].filter(Boolean);
+  const qwenData = [ctx.managed.qwen && read(ctx.managed.qwen, (text) => JSON.parse(withoutComments(text).replace(/^\uFEFF/, '')))].filter(Boolean);
   const values = (list, keys) => list.map((data) => at(data, keys)).filter((v) => v !== undefined);
   return {
     unreadable,
     claude: (keys) => values(claudeData, keys).at(-1),
     codex: (keys) => values(codexData, keys).at(0),
     gemini: (keys) => values(geminiData, keys).at(-1),
+    qwen: (keys) => values(qwenData, keys).at(-1),
   };
 }
 
@@ -55,6 +57,7 @@ const TABLES = {
   codex: [...new Set(ACTIONS.filter((a) => a.agent === 'codex' && a.path.length > 1).map((a) => a.path[0]))],
   claudeGlobal: [],
   gemini: [...new Set(ACTIONS.filter((a) => a.agent === 'gemini').map((a) => a.path[0]))],
+  qwen: [...new Set(ACTIONS.filter((a) => a.agent === 'qwen').map((a) => a.path[0]))],
   dak: [],
 };
 
@@ -122,7 +125,7 @@ const sets = (rule, value) => value !== undefined && String(value) !== ''
 function actionState(ctx, action, files, managed) {
   const file = files[action.file];
   // Company settings are read from settings files, which this file's switches are not part of.
-  const managedFile = action.file === 'claude' || action.file === 'codex' || action.file === 'gemini';
+  const managedFile = action.file === 'claude' || action.file === 'codex' || action.file === 'gemini' || action.file === 'qwen';
   const inverse = (value) => (typeof value === 'boolean' ? !value : undefined);
   const aliasPath = action.alias?.split('.');
   const company = managedFile ? managed[action.agent](action.path) ?? (aliasPath && inverse(managed[action.agent](aliasPath))) : undefined;
@@ -140,6 +143,10 @@ function actionState(ctx, action, files, managed) {
   const umbrellas = action.coveredBy ?? [];
   const byCompany = umbrellas.find((rule) => sets(rule, managed.claude(['env', rule.env])));
   if (byCompany) return { state: 'off', note: `set by your organization, through ${byCompany.env}`, covered: true };
+  const sibling = action.coveredBySetting;
+  if (sibling && company === undefined && managed[action.agent](sibling.path) === sibling.value) {
+    return { state: 'off', note: `set by your organization, through ${sibling.path.join('.')}`, covered: true };
+  }
   if (company !== undefined) {
     return offValue(company) ? { state: 'off', note: 'set by your organization' } : { state: 'on', note: 'kept on by your organization' };
   }
@@ -157,6 +164,7 @@ function actionState(ctx, action, files, managed) {
   if (byFile) return { state: 'off', note: `already off through ${byFile.env}`, covered: true };
   const byShell = mine.find((rule) => file.data(['env', rule.env]) === undefined && sets(rule, ctx.env[rule.env]));
   if (byShell) return { state: 'off', note: `already off through ${byShell.env} in this shell`, shellOnly: true, covered: true };
+  if (sibling && file.data(sibling.path) === sibling.value) return { state: 'off', note: `already off through ${sibling.path.join('.')}`, covered: true };
   return { state: 'on' };
 }
 

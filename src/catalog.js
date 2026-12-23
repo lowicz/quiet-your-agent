@@ -11,6 +11,7 @@ export const AGENTS = {
   claude: { name: 'Claude Code', command: 'claude', version: '2.1.347' },
   codex: { name: 'Codex', command: 'codex', version: '0.177.4' },
   gemini: { name: 'Gemini CLI', command: 'gemini', version: '0.73.0' },
+  qwen: { name: 'Qwen Code', command: 'qwen', version: '0.31.0' },
 };
 
 // `source` is where the switch is described: the vendor's documentation, or for
@@ -21,6 +22,7 @@ const CODEX_CONFIG = 'https://developers.openai.com/codex/config-reference';
 const CODEX_FEATURES = 'https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/features/src/lib.rs';
 
 const GEMINI_CONFIG = 'https://github.com/google-gemini/gemini-cli/blob/v0.73.0/docs/reference/configuration.md';
+const QWEN_CONFIG = 'https://github.com/QwenLM/qwen-code/blob/v0.31.0/docs/users/configuration/settings.md';
 
 const SESSION = 'in a session of 3 prompts and a pause';
 const NOT_TRIGGERED = 'not measured (the trial session did not set it off)';
@@ -62,6 +64,19 @@ const gemini = (id, title, key, extra = {}) => ({
   path: key.split('.'),
   raw: 'false',
   source: GEMINI_CONFIG,
+  group: 'default',
+  ...extra,
+});
+
+// `coveredBySetting` is a setting of the same file that the trial showed to stop this item too.
+const qwen = (id, title, key, extra = {}) => ({
+  id: `qwen-${id}`,
+  agent: 'qwen',
+  title,
+  file: 'qwen',
+  path: key.split('.'),
+  raw: 'false',
+  source: QWEN_CONFIG,
   group: 'default',
   ...extra,
 });
@@ -198,6 +213,40 @@ export const ACTIONS = [
     date: '2026-12-15',
     group: 'updates',
     sideEffect: 'you update Gemini CLI yourself; you are still told about new versions',
+  }),
+
+  // Qwen Code 0.31.0, each switch alone on factory settings with a model that answers every
+  // request (`npm run trial -- qwen`). The memory extraction after each reply and the title are not
+  // listed: they were seen, and no switch was tried for them.
+  qwen('usage-statistics', 'Usage statistics sent to Alibaba Cloud', 'privacy.usageStatisticsEnabled', {
+    ...measured(`4 uploads of 0.6 to 11 KB to rum.aliyuncs.com, and the download from models.dev below, ${SESSION}`, '0.31.0'),
+    date: '2026-12-23',
+    group: 'telemetry',
+    sideEffect: 'Alibaba Cloud no longer receives usage statistics, and the model catalog stops refreshing too',
+  }),
+  qwen('catalog-refresh', 'Daily download of the model catalog from models.dev', 'model.catalogRefresh', {
+    ...measured(`1 request to models.dev at start, ${SESSION}`, '0.31.0'),
+    date: '2026-12-23',
+    // Turning usage statistics off stops this download as well (the documentation says so, and the trial showed it).
+    coveredBySetting: { path: ['privacy', 'usageStatisticsEnabled'], value: false },
+    sideEffect: 'the list of known models stays as it was bundled or last downloaded',
+  }),
+  qwen('suggestions', 'Next-prompt suggestions written by a model', 'ui.enableFollowupSuggestions', {
+    ...measured(`3 model requests ${SESSION}`, '0.31.0'),
+    date: '2026-12-23',
+    sideEffect: 'no suggested next prompt in the input box',
+  }),
+  qwen('tool-labels', 'Labels written by a model after tool calls', 'experimental.emitToolUseSummaries', {
+    // Measured with a fast model set: without `fastModel` (a configured model) Qwen Code skips the label, and this switch removes nothing.
+    ...measured(`1 model request after each batch of tool calls, with a fast model set, ${SESSION}`, '0.31.0'),
+    date: '2026-12-23',
+    sideEffect: 'tool calls show their generic header instead of a short label',
+  }),
+  qwen('auto-update', 'Update check at startup and installing a new version of itself', 'general.enableAutoUpdate', {
+    ...measured(`3 requests to registry.npmjs.org at start, and 2 more when a newer version exists, the last one downloading it, ${SESSION}`, '0.31.0'),
+    date: '2026-12-23',
+    group: 'updates',
+    sideEffect: 'you are not told about new versions, including security fixes, and Qwen Code stops updating itself',
   }),
 
   ...LISTED.switches.map(fromWatch),
