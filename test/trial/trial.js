@@ -1,6 +1,6 @@
 // Runs the real agents, factory settings against `quiet`, with no way out to the
 // network. Needs tmux and openssl; see README, "Tests".
-//   node test/trial/trial.js [claude] [codex] [gemini] [addon]
+//   node test/trial/trial.js [claude] [codex] [gemini] [qwen] [addon]
 import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,7 +13,7 @@ import { ADDON_TASK, makeAuthority } from './stand-in.js';
 
 const run = promisify(execFile);
 const results = path.resolve(process.env.QYA_TRIAL_RESULTS || path.join(repo, 'trial-results'));
-const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'gemini', 'addon'];
+const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ['claude', 'codex', 'gemini', 'qwen', 'addon'];
 const EXPECTED = { claude: [9, 4], codex: [3, 0] };
 // Claude Code's broader switches, each alone on factory settings. `stops` says whether
 // the usage uploads are gone: the first is any non-empty value, the second a boolean.
@@ -39,7 +39,8 @@ const which = (name) => execFileSync('sh', ['-c', `command -v ${name}`], { encod
 const CLAUDE = process.env.QYA_TRIAL_CLAUDE || (wanted.some((w) => ['claude', 'addon'].includes(w)) ? which('claude') : '');
 const CODEX = process.env.QYA_TRIAL_CODEX || (wanted.includes('codex') ? which('codex') : '');
 const GEMINI = process.env.QYA_TRIAL_GEMINI || (wanted.includes('gemini') ? which('gemini') : '');
-const PROGRAMS = { claude: CLAUDE, codex: CODEX, gemini: GEMINI };
+const QWEN = process.env.QYA_TRIAL_QWEN || (wanted.includes('qwen') ? which('qwen') : '');
+const PROGRAMS = { claude: CLAUDE, codex: CODEX, gemini: GEMINI, qwen: QWEN };
 // What Gemini CLI does unasked, as `yes` or `no` per session: send usage statistics to
 // play.googleapis.com, ask the npm registry for its own newest version (the update check),
 // and make the further registry requests of its attempt to install it (the stand-in announces
@@ -55,6 +56,23 @@ const GEMINI_SESSIONS = [
   { name: 'quiet+auto-update', quiet: true, extra: [['general', 'enableAutoUpdate', 'false']], ...ON, install: 'no' },
   { name: 'quiet+loop-detection', quiet: true, extra: [['model', 'disableLoopDetection', 'true']], ...ON },
   { name: 'quiet-all', quiet: true, flags: ['--telemetry', '--updates'], uploads: 'no', check: 'no', install: 'no' },
+];
+
+// What Qwen Code does unasked, as `yes` or `no` per session: usage uploads to rum.aliyuncs.com,
+// the models.dev download, the update check at the npm registry, the attempt to install a newer version
+// (the stand-in announces one, and the package download that follows answers 404), a model request
+// for a next-prompt suggestion and one for a label after the tool calls. Each switch is tried alone on
+// factory settings, which is how a person's file looks before `quiet`.
+const QWEN_ON = { uploads: 'yes', catalog: 'yes', check: 'yes', install: 'yes', suggestion: 'yes', label: 'yes' };
+const QWEN_SESSIONS = [
+  { name: 'factory', ...QWEN_ON },
+  { name: 'usage-statistics', extra: [['privacy', 'usageStatisticsEnabled', 'false']], ...QWEN_ON, uploads: 'no', catalog: 'no' },
+  { name: 'catalog-refresh', extra: [['model', 'catalogRefresh', 'false']], ...QWEN_ON, catalog: 'no' },
+  { name: 'auto-update', extra: [['general', 'enableAutoUpdate', 'false']], ...QWEN_ON, check: 'no', install: 'no' },
+  { name: 'suggestions', extra: [['ui', 'enableFollowupSuggestions', 'false']], ...QWEN_ON, suggestion: 'no' },
+  { name: 'tool-labels', extra: [['experimental', 'emitToolUseSummaries', 'false']], ...QWEN_ON, label: 'no' },
+  { name: 'quiet', quiet: true, ...QWEN_ON, catalog: 'no', suggestion: 'no', label: 'no' },
+  { name: 'quiet-all', quiet: true, flags: ['--telemetry', '--updates'], uploads: 'no', catalog: 'no', check: 'no', install: 'no', suggestion: 'no', label: 'no' },
 ];
 
 /** Downloads the pinned add-on with Claude Code itself, before the network is cut. */
@@ -98,6 +116,22 @@ async function main() {
         check(`gemini ${spec.name}: update check at the registry`, spec.check, contacted(registry.some(own)));
         check(`gemini ${spec.name}: attempt to install a newer version`, spec.install, contacted(registry.some((e) => !own(e))));
         check(`gemini ${spec.name}: ordered file`, 'ok', outcome.file);
+      })());
+    }
+    for (const spec of wanted.includes('qwen') ? QWEN_SESSIONS : []) {
+      jobs.push((async () => {
+        const extra = (spec.extra ?? []).map(([group, key, raw]) => ({ path: [group, key], raw }));
+        const outcome = await measureSession({ agent: 'qwen', program: QWEN, results, work, authority, name: `qwen-${spec.name}`, quiet: spec.quiet, flags: spec.flags, extra });
+        const contacted = (found) => (found ? 'yes' : 'no');
+        const reached = (prefix) => outcome.endpoints.some((e) => e.startsWith(prefix));
+        // The check asks for %2f in the package's name (as npm does); only the tarball request is the install attempt.
+        check(`qwen ${spec.name}: uploads to rum.aliyuncs.com`, spec.uploads, contacted(outcome.endpoints.some((e) => /^POST \S+\.rum\.aliyuncs\.com\//.test(e))));
+        check(`qwen ${spec.name}: catalog download from models.dev`, spec.catalog, contacted(reached('GET models.dev/')));
+        check(`qwen ${spec.name}: update check at the registry`, spec.check, contacted(reached('GET registry.npmjs.org/@qwen-code%2fqwen-code')));
+        check(`qwen ${spec.name}: attempt to install a newer version`, spec.install, contacted(outcome.endpoints.some((e) => e.endsWith('.tgz'))));
+        check(`qwen ${spec.name}: next-prompt suggestion`, spec.suggestion, contacted(outcome.purposes.includes('next-prompt-suggestion')));
+        check(`qwen ${spec.name}: label after tool calls`, spec.label, contacted(outcome.purposes.includes('tool-use-label')));
+        check(`qwen ${spec.name}: ordered file`, 'ok', outcome.file);
       })());
     }
     for (const agent of ['claude', 'codex'].filter((a) => wanted.includes(a))) {
@@ -207,7 +241,7 @@ async function addonTrial(work, authority, check) {
 
 const made = wanted.includes('addon') && !process.env.QYA_TRIAL_ADDONS && !process.env.QYA_TRIAL_ISOLATED;
 const addons = made ? prepareAddon() : process.env.QYA_TRIAL_ADDONS ?? '';
-const outside = isolate(fileURLToPath(import.meta.url), wanted, { QYA_TRIAL_CLAUDE: CLAUDE, QYA_TRIAL_CODEX: CODEX, QYA_TRIAL_GEMINI: GEMINI, QYA_TRIAL_ADDONS: addons });
+const outside = isolate(fileURLToPath(import.meta.url), wanted, { QYA_TRIAL_CLAUDE: CLAUDE, QYA_TRIAL_CODEX: CODEX, QYA_TRIAL_GEMINI: GEMINI, QYA_TRIAL_QWEN: QWEN, QYA_TRIAL_ADDONS: addons });
 if (outside) {
   process.exitCode = await outside;
   if (made) fs.rmSync(addons, { recursive: true, force: true });

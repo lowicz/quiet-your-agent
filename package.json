@@ -1,11 +1,12 @@
 {
   "name": "quiet-your-agent",
   "version": "1.0.0",
-  "description": "See and turn off what Claude Code, Codex, Gemini CLI and their add-ons do unasked",
+  "description": "See and turn off what Claude Code, Codex, Gemini CLI, Qwen Code and their add-ons do unasked",
   "keywords": [
     "claude-code",
     "codex",
     "gemini-cli",
+    "qwen-code",
     "ai-agents",
     "telemetry",
     "privacy",

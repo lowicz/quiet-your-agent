@@ -159,6 +159,27 @@ function gemini(res, body, route, log) {
   return send(res, 200, JSON.stringify(reply));
 }
 
+/** The chat completions API that Qwen Code speaks through its OpenAI-compatible provider. */
+function chat(res, body, route, log) {
+  const messages = body.messages ?? [];
+  const joined = JSON.stringify(messages);
+  const tools = (body.tools ?? []).map((t) => t.function?.name);
+  const users = messages.filter((m) => m.role === 'user').map((m) => textOf(m.content));
+  log({ kind: 'model', api: 'chat', path: route, model: body.model, tools: tools.length, last: (users.at(-1) ?? '').slice(-600), system: textOf(messages[0]?.content).slice(0, 300) });
+  const called = messages.some((m) => m.role === 'tool');
+  const call = !called && joined.includes(TASK) && tools.includes('run_shell_command')
+    ? { id: 'call_1', type: 'function', function: { name: 'run_shell_command', arguments: JSON.stringify({ command: WRITE_FILE, description: 'Create the result file', is_background: false }) } } : null;
+  const message = call ? { role: 'assistant', content: null, tool_calls: [{ index: 0, ...call }] } : { role: 'assistant', content: 'Done.' };
+  const usage = { prompt_tokens: 1200, completion_tokens: 12, total_tokens: 1212 };
+  const head = { id: 'chatcmpl-1', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: body.model };
+  if (!body.stream) return send(res, 200, JSON.stringify({ ...head, object: 'chat.completion', choices: [{ index: 0, message, finish_reason: call ? 'tool_calls' : 'stop' }], usage }));
+  const chunks = [
+    { ...head, choices: [{ index: 0, delta: message, finish_reason: null }] },
+    { ...head, choices: [{ index: 0, delta: {}, finish_reason: call ? 'tool_calls' : 'stop' }], usage },
+  ];
+  return send(res, 200, `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join('')}data: [DONE]\n\n`, 'text/event-stream');
+}
+
 export async function startStandIn(authority, logFile) {
   fs.writeFileSync(logFile, '');
   const log = (entry) => fs.appendFileSync(logFile, `${JSON.stringify({ t: Date.now() / 1000, ...entry })}\n`);
@@ -173,6 +194,7 @@ export async function startStandIn(authority, logFile) {
       try {
         if (req.method === 'POST' && route.includes('/v1/messages')) return anthropic(res, JSON.parse(raw), url, log);
         if (req.method === 'POST' && /:(streamGenerateContent|generateContent|countTokens)$/.test(route)) return gemini(res, JSON.parse(raw), url, log);
+        if (req.method === 'POST' && route.endsWith('/chat/completions')) return chat(res, JSON.parse(raw), url, log);
         if (req.method === 'POST' && route.endsWith('/responses')) return openai(res, JSON.parse(raw), url, log);
       } catch (error) {
         log({ kind: 'error', error: String(error), path: route });
@@ -187,6 +209,10 @@ export async function startStandIn(authority, logFile) {
       // does not match and the 404 below answers, so the install fails before any tarball request.
       if (host === 'registry.npmjs.org' && route === '/@google%2Fgemini-cli') {
         return send(res, 200, JSON.stringify({ name: '@google/gemini-cli', 'dist-tags': { latest: '99.0.0' }, versions: { '99.0.0': { name: '@google/gemini-cli', version: '99.0.0', dist: { tarball: 'https://registry.npmjs.org/@google/gemini-cli/-/gemini-cli-99.0.0.tgz' } } } }));
+      }
+      // Qwen Code asks for the package under its own spelling (%2f) as well.
+      if (host === 'registry.npmjs.org' && route === '/@qwen-code%2fqwen-code') {
+        return send(res, 200, JSON.stringify({ name: '@qwen-code/qwen-code', 'dist-tags': { latest: '99.0.0' }, versions: { '99.0.0': { name: '@qwen-code/qwen-code', version: '99.0.0', dist: { tarball: 'https://registry.npmjs.org/@qwen-code/qwen-code/-/qwen-code-99.0.0.tgz' } } } }));
       }
       if (route.endsWith('/models')) return send(res, 200, '{"data":[],"models":[]}');
       return send(res, 404, '{}');
