@@ -1,7 +1,7 @@
 {
   "agent": "claude",
-  "version": "2.1.353",
-  "date": "2026-12-19",
+  "version": "2.1.358",
+  "date": "2026-12-24",
   "sources": [
     "claude-setting-useautomodeduringplan",
     "claude-setting-autocompactenabled",
@@ -61,6 +61,7 @@
     "claude-env-claude-code-disable-file-mentions",
     "claude-env-claude-code-disable-git-instructions",
     "claude-env-claude-code-disable-inline-shell-rm-prompt",
+    "claude-env-claude-code-disable-in-process-shell-reads",
     "claude-env-claude-code-disable-legacy-model-remap",
     "claude-env-claude-code-disable-looped-cross-cert-drop",
     "claude-env-claude-code-disable-mcp-task-background",

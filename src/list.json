@@ -15,6 +15,11 @@
         "version": "2.1.353",
         "date": "2026-12-19",
         "summary": "factory: now contacts GET registry.npmjs.org/@anthropic-ai%2fclaude-code; factory: now contacts GET registry.npmjs.org/npm; factory: no longer contacts GET downloads.claude.ai/claude-code-releases/latest; factory: no longer contacts GET github.com/pyenv/pyenv.git/info/refs; factory: no longer contacts GET mise-versions.jdx.dev/api/github/repos/cli/cli/releases; factory: no longer contacts GET mise-versions.jdx.dev/api/github/repos/cli/cli/releases/latest; factory: no longer contacts GET mise-versions.jdx.dev/data/github/cli/cli/releases.json; after quiet: now contacts GET registry.npmjs.org/@anthropic-ai%2fclaude-code; after quiet: now contacts GET registry.npmjs.org/npm; after quiet: no longer contacts GET downloads.claude.ai/claude-code-releases/latest; after quiet: no longer contacts GET downloads.claude.ai/claude-code-releases/plugins/claude-plugins-official/latest; after quiet: no longer contacts GET github.com/pyenv/pyenv.git/info/refs; after quiet: no longer contacts GET mise-versions.jdx.dev/api/github/repos/cli/cli/releases; after quiet: no longer contacts GET mise-versions.jdx.dev/api/github/repos/cli/cli/releases/latest; after quiet: no longer contacts GET mise-versions.jdx.dev/data/github/cli/cli/releases.json"
+      },
+      {
+        "version": "2.1.358",
+        "date": "2026-12-24",
+        "summary": "same result as 2.1.353"
       }
     ],
     "codex": [
