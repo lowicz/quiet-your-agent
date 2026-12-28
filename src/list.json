@@ -27,6 +27,11 @@
         "version": "0.179.0",
         "date": "2026-12-18",
         "summary": "same result as 0.177.4"
+      },
+      {
+        "version": "0.180.0",
+        "date": "2026-12-23",
+        "summary": "factory: now contacts POST ab.chatgpt.com/v1/initialize; factory: now contacts POST ab.chatgpt.com/v1/rgstr; factory: now contacts POST ab.chatgpt.com/v1/sdk_exception"
       }
     ],
     "gemini": [
@@ -42,5 +47,17 @@
       }
     ]
   },
-  "switches": []
+  "switches": [
+    {
+      "id": "feature-statsig-gates",
+      "agent": "codex",
+      "title": "statsig gates",
+      "key": "features.statsig_gates",
+      "value": false,
+      "source": "https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/features/src/lib.rs",
+      "cost": "a request to ab.chatgpt.com/v1/initialize, a request to ab.chatgpt.com/v1/rgstr, a request to ab.chatgpt.com/v1/sdk_exception in a session of 3 prompts and a pause",
+      "version": "0.180.0",
+      "date": "2026-12-23"
+    }
+  ]
 }
