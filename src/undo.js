@@ -70,6 +70,9 @@ function restore(entry, config) {
 function howToReach(file) {
   const dir = path.dirname(file);
   if (path.basename(file) === 'settings.json' && path.basename(dir) === '.gemini') return `Run undo with GEMINI_CLI_HOME=${path.dirname(dir)} (the full path), or with HOME=${path.dirname(dir)}.`;
+  if (path.basename(file) === 'settings.json' && path.basename(dir) === '.qwen') return `Run undo with QWEN_HOME=${dir} (the full path), or with HOME=${path.dirname(dir)}.`;
+  // Qwen Code's settings file has the same name, and QWEN_HOME can name any folder.
+  if (path.basename(file) === 'settings.json' && path.basename(dir) !== '.claude') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path) if it is Claude Code's file, or with QWEN_HOME=${dir} if it is Qwen Code's.`;
   if (path.basename(file) === 'settings.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path).`;
   // The global config sits in the home folder, or in CLAUDE_CONFIG_DIR when that is set.
   if (path.basename(file) === '.claude.json') return `Run undo with CLAUDE_CONFIG_DIR=${dir} (the full path), or with HOME=${dir} if the file is in your home folder.`;

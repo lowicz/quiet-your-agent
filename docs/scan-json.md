@@ -27,7 +27,7 @@ meaning only with a new `schemaVersion`.
 
 ## `agents[]`
 
-`id` (`claude`, `codex` or `gemini`), `name`, `present` (installed or has a settings
+`id` (`claude`, `codex`, `gemini` or `qwen`), `name`, `present` (installed or has a settings
 folder), `installed` (found on `PATH`), `version` (string or null),
 `measuredVersion`, `listCheck` (`measured`, `checked` by the daily watch, or
 `not-measured`), `checkedOn` (`{ date, summary }` or null), `settingsFile`,
@@ -39,7 +39,7 @@ folder), `installed` (found on `PATH`), `version` (string or null),
 | --- | --- | --- |
 | `id` | string | stable id, such as `claude-survey` or `addon-vercel` |
 | `kind` | string | `setting`, `addon`, or `no-switch` (seen in measurements, no switch found) |
-| `agent` | string | `claude`, `codex` or `gemini` |
+| `agent` | string | `claude`, `codex`, `gemini` or `qwen` |
 | `title` | string | what it does unasked |
 | `state` | string | `on`, `off`, or `unknown` (its file cannot be read) |
 | `note` | string or null | why, for example "set by your organization" |

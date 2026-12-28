@@ -25,6 +25,10 @@ export function makeContext(env = process.env, platform = process.platform) {
   const codexDir = path.resolve(env.CODEX_HOME || path.join(home, '.codex'));
   // GEMINI_CLI_HOME replaces the home folder itself; the .gemini folder sits inside it.
   const geminiDir = path.resolve(env.GEMINI_CLI_HOME || home, '.gemini');
+  // QWEN_HOME is the settings folder itself, not a home folder.
+  const qwenDir = path.resolve(env.QWEN_HOME || path.join(home, '.qwen'));
+  const qwenSystem = env.QWEN_CODE_SYSTEM_SETTINGS_PATH
+    || (platform === 'darwin' ? '/Library/Application Support/QwenCode/settings.json' : '/etc/qwen-code/settings.json');
   const systemSettings = env.GEMINI_CLI_SYSTEM_SETTINGS_PATH
     || (platform === 'darwin' ? '/Library/Application Support/GeminiCli/settings.json' : '/etc/gemini-cli/settings.json');
   return {
@@ -34,6 +38,7 @@ export function makeContext(env = process.env, platform = process.platform) {
     claudeDir,
     codexDir,
     geminiDir,
+    qwenDir,
     stateDir: path.join(path.resolve(env.XDG_STATE_HOME || path.join(home, '.local', 'state')), 'quiet-your-agent'),
     files: {
       claude: { path: path.join(claudeDir, 'settings.json'), doc: jsonDoc },
@@ -43,6 +48,7 @@ export function makeContext(env = process.env, platform = process.platform) {
       codex: { path: path.join(codexDir, 'config.toml'), doc: tomlDoc },
       ...Object.fromEntries(profileFiles(codexDir)),
       gemini: { path: path.join(geminiDir, 'settings.json'), doc: jsonDoc },
+      qwen: { path: path.join(qwenDir, 'settings.json'), doc: jsonDoc },
       // The add-on reads this path under the home folder, whatever CLAUDE_CONFIG_DIR says.
       dak: { path: path.join(home, '.data_agent_kit', 'config.json'), doc: jsonDoc },
     },
@@ -52,6 +58,8 @@ export function makeContext(env = process.env, platform = process.platform) {
       // Gemini CLI reads one system settings file; this variable moves it.
       gemini: systemSettings,
       // Read by Gemini CLI below the user's file, from beside the system file; never written here either.
+      qwen: qwenSystem,
+      qwenDefaults: env.QWEN_CODE_SYSTEM_DEFAULTS_PATH || path.join(path.dirname(qwenSystem), 'system-defaults.json'),
       geminiDefaults: env.GEMINI_CLI_SYSTEM_DEFAULTS_PATH || path.join(path.dirname(systemSettings), 'system-defaults.json'),
     },
   };
@@ -75,7 +83,7 @@ function onPath(ctx, command) {
 /** { present, version } of an agent; version is null when it cannot be asked. */
 export function findAgent(ctx, agent, command) {
   const program = onPath(ctx, command);
-  const dir = { claude: ctx.claudeDir, codex: ctx.codexDir, gemini: ctx.geminiDir }[agent];
+  const dir = { claude: ctx.claudeDir, codex: ctx.codexDir, gemini: ctx.geminiDir, qwen: ctx.qwenDir }[agent];
   if (!program) return { present: fs.existsSync(dir), installed: false, version: null };
   const run = spawnSync(program, ['--version'], { env: ctx.env, cwd: os.tmpdir(), encoding: 'utf8', timeout: 10000 });
   const version = /\d+\.\d+\.\d+[^\s]*/.exec(run.stdout ?? '')?.[0] ?? null;

@@ -8,7 +8,10 @@ next-prompt suggestions and a recap). After `quiet` it sent 4 and none unasked.
 Codex 0.177.4 left 3 processes running after it was closed, and 0 after `quiet`.
 In both cases the agent still did the task. Gemini CLI 0.73.0 sent usage
 statistics to Google and tried to install a newer version of itself; after
-`quiet --telemetry --updates` it did neither. Measured on 2026-12-15 on Linux;
+`quiet --telemetry --updates` it did neither. Qwen Code 0.31.0 sent usage
+statistics to Alibaba Cloud, asked a model for 3 next-prompt suggestions and a
+label after its tool calls, and tried to install a newer version; after
+`quiet --telemetry --updates` it did none of that. Measured on Linux on 2026-12-15 (Claude Code, Codex, Gemini CLI) and 2026-12-23 (Qwen Code);
 macOS gave the same numbers in CI.
 
 ```
@@ -40,13 +43,18 @@ internet; the list of switches ships inside the package.
 - Gemini CLI: usage statistics, the update check and its self-update. Each was
   measured; `model.disableLoopDetection` was tried and left out, because a short
   session never triggers loop detection, so the switch showed no effect.
+- Qwen Code: usage statistics, the daily download of the model catalog from
+  models.dev, next-prompt suggestions written by a model, labels written by a
+  model after tool calls, and the update check with its self-update. Each was
+  measured. Memory extraction and session titles are model requests too, and no
+  switch was tried for them.
 - Nine Claude Code add-ons from the official catalog, when they are installed:
   `shopify-ai-toolkit`, `aws-startup-advisor`, `vercel`, `data-agent-kit`,
   `azure`, `datadog`, `build-with-wordpress`, `confidence` and `zilliz`. The
   [report](https://github.com/lowicz/quiet-your-agent/blob/main/docs/addons.md) covers all 316 add-ons in the catalog.
 
 `scan` says for each one what was measured and what was not. For Claude Code,
-Codex and Gemini CLI a cost is shown only where a measurement produced one. Of the add-ons, six
+Codex, Gemini CLI and Qwen Code a cost is shown only where a measurement produced one. Of the add-ons, six
 sent data when run offline, `azure` ran its hook offline, and `scan` shows each one's code at the pinned
 version; the two that only add instructions are marked as read. `scan` also lists what changed since your last
 `scan`, such as a new add-on or a switch that is on again.
@@ -61,10 +69,11 @@ Only the keys it shows you, in these files:
 | `.claude.json` in `CLAUDE_CONFIG_DIR`, or `~/.claude.json` | the pull request badge switch, which Claude Code ignores in `settings.json` |
 | `config.toml` in `CODEX_HOME` or `~/.codex` | Codex |
 | `settings.json` in `~/.gemini`, or in `.gemini` under `GEMINI_CLI_HOME` | Gemini CLI |
+| `settings.json` in `QWEN_HOME` or `~/.qwen` | Qwen Code |
 | `~/.data_agent_kit/config.json` | the `data-agent-kit` add-on |
 
 Comments and the order of your keys are kept. The exception is a JSON settings
-file with comments, which Gemini CLI accepts: it is named, refused and left as it
+file with comments, which Gemini CLI and Qwen Code accept: it is named, refused and left as it
 is, and the other files are still done. A file it cannot read is left as it is. Company settings, project settings and the files of add-ons are never
 written.
 
@@ -72,10 +81,11 @@ Telemetry and update checks stay as they are unless you ask:
 
 - `--telemetry` turns off usage data and error reports. In Claude Code this also
   stops feature-flag downloads, so features such as Remote Control can disappear.
-  In Gemini CLI it turns off usage statistics.
+  In Gemini CLI it turns off usage statistics. In Qwen Code it turns off usage
+  statistics, which also stops the model catalog download.
 - `--updates` turns off Claude Code's automatic updates and the update checks in
   Codex, and stops the Codex desktop app updating itself. In Gemini CLI it turns
-  off the update check and the installing of new versions. You are then not told about new versions, security fixes
+  off the update check and the installing of new versions, and so does it in Qwen Code. You are then not told about new versions, security fixes
   included.
 
 Claude Code also has broader switches. On 2.1.347 the trial (`npm run trial`)
@@ -147,18 +157,18 @@ picks the form:
 | --- | --- |
 | `fragments` (default) | for each file, the fragment to merge in: JSON for Claude Code, Gemini CLI and the add-on file, TOML for Codex |
 | `json` | one JSON document: each file, its key paths and values, and its fragment as text |
-| `nix` | a home-manager snippet: `programs.claude-code.settings`, `programs.codex.settings` and `home.file` for the add-on file and Gemini CLI's settings |
-| `managed` | fragments for an organization: `managed-settings.json`, Codex's `managed_config.toml` and Gemini CLI's system `settings.json`, in the places each reads them from on this system |
+| `nix` | a home-manager snippet: `programs.claude-code.settings`, `programs.codex.settings` and `home.file` for the add-on file, Gemini CLI's and Qwen Code's settings |
+| `managed` | fragments for an organization: `managed-settings.json`, Codex's `managed_config.toml` and the system `settings.json` of Gemini CLI and Qwen Code, in the places each reads them from on this system |
 
 Lines that start with `#` in `fragments`, `nix` and `managed` are comments and
 file names. Home Manager makes settings files read-only links, so use its
-snippet instead of running `quiet`, not as well. Files that are not the settings of Claude Code, Codex or Gemini CLI are left out of `managed`, since an organization cannot
+snippet instead of running `quiet`, not as well. Files that are not the settings of Claude Code, Codex, Gemini CLI or Qwen Code are left out of `managed`, since an organization cannot
 set them. In `nix`, Claude Code's `.claude.json` is left out as a comment, because
 Claude Code rewrites it itself.
 
 ## Limits
 
-- Measured on Claude Code 2.1.347, Codex 0.177.4 and Gemini CLI 0.73.0. Another version is shown as
+- Measured on Claude Code 2.1.347, Codex 0.177.4, Gemini CLI 0.73.0 and Qwen Code 0.31.0. Another version is shown as
   "not measured" until the daily job (below) has checked it, which includes the
   version of Claude Code's stable channel; its list of
   switches may be missing something new.
@@ -188,6 +198,17 @@ Claude Code rewrites it itself.
   when the run starts, so those items keep the state of `config.toml`.
 - Gemini CLI's project `.gemini/settings.json` can also override what `scan` reports, and
   the system defaults file it reads below your own settings is not read.
+- Qwen Code's project `.qwen/settings.json` can also override what `scan` reports.
+  The daily job does not follow Qwen Code yet, so its list is checked by hand
+  against a new release with `npm run trial -- qwen`.
+- Qwen Code writes the next-prompt suggestion and the tool-call label with its
+  fast model, and skips the label when none is configured; the trial set one.
+  Without one the label switch removes nothing. The suggestion then uses the main
+  model. Usage statistics and the model catalog download were measured together:
+  with usage statistics off, models.dev is not contacted either, so `scan` shows the
+  download as off.
+- Qwen Code's update check and self-update were measured the same way as Gemini's.
+  The `QWEN_USAGE_STATISTICS_ENABLED` variable is not read.
 - Gemini's update check and self-update were measured with a stand-in registry that
   announces a newer version; npm's request for the package was answered with 404,
   so nothing was installed.
@@ -196,7 +217,8 @@ Claude Code rewrites it itself.
   `/Library/Application Support/GeminiCli/settings.json` on macOS, or the path in
   `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; comments in it are allowed, and the older
   `general.disableAutoUpdate` and `general.disableUpdateNag` count as the opposite
-  of the two update switches), not from a macOS
+  of the two update switches; for Qwen Code `/etc/qwen-code/settings.json`,
+  `/Library/Application Support/QwenCode/settings.json` or `QWEN_CODE_SYSTEM_SETTINGS_PATH`), not from a macOS
   device management profile or a vendor's admin console.
 - The measurements used a stand-in model server, short sessions and no account.
 
@@ -293,11 +315,14 @@ copy only.
 
 `npm run trial` runs the real agents against a local stand-in server, with
 factory settings and after `quiet`. It needs `tmux`, `openssl`, Claude Code
-2.1.347, Codex 0.177.4 and Gemini CLI 0.73.0 (other paths: `QYA_TRIAL_CLAUDE`,
-`QYA_TRIAL_CODEX`, `QYA_TRIAL_GEMINI`; name the agents to run only some, such as
+2.1.347, Codex 0.177.4, Gemini CLI 0.73.0 and Qwen Code 0.31.0 (other paths: `QYA_TRIAL_CLAUDE`,
+`QYA_TRIAL_CODEX`, `QYA_TRIAL_GEMINI`, `QYA_TRIAL_QWEN`; name the agents to run only some, such as
 `node test/trial/trial.js gemini`). For Gemini CLI it also tries each switch on top
 of `quiet` and checks that the usage upload, the update check and the self-update
-attempt go away one by one.
+attempt go away one by one. For Qwen Code it tries each switch alone on factory
+settings, and `quiet` with and without both flags, and checks the uploads, the
+models.dev download, the update check, the install attempt, the suggestion
+request and the label request.
 On Linux the agents run in a network namespace with no way out; on macOS a
 sandbox profile blocks everything but the local machine. Claude Code downloads
 the Shopify add-on before the network is cut. The run takes about five minutes

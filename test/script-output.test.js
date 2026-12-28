@@ -21,7 +21,7 @@ test('scan --json prints the versioned schema', async (t) => {
   const data = json(await box.run(['scan', '--json']));
   assert.equal(data.schemaVersion, 1);
   assert.deepEqual(data.tool, { name: 'quiet-your-agent', version: JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version });
-  assert.deepEqual(data.agents.map((a) => [a.id, a.version, a.listCheck]), [['claude', '2.1.347', 'measured'], ['codex', '0.177.4', 'measured'], ['gemini', null, 'measured']]);
+  assert.deepEqual(data.agents.map((a) => [a.id, a.version, a.listCheck]), [['claude', '2.1.347', 'measured'], ['codex', '0.177.4', 'measured'], ['gemini', null, 'measured'], ['qwen', null, 'measured']]);
   const survey = data.items.find((i) => i.id === 'claude-survey');
   assert.equal(survey.state, 'on');
   assert.deepEqual(survey.switch, { file: box.file('.claude/settings.json'), keys: ['env', 'CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY'], value: '1', wholeAddon: false });

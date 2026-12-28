@@ -63,7 +63,7 @@ export function scan(ctx, out) {
   }
   for (const file of found.unreadableCompany) out(`Note: the company file ${file} cannot be read, so what it sets is not shown.`);
   const present = Object.values(found.agents).filter((a) => a.present);
-  if (!present.length) out('No Claude Code, Codex or Gemini CLI found.');
+  if (!present.length) out('No Claude Code, Codex, Gemini CLI or Qwen Code found.');
   for (const agent of present) {
     const { version: measured } = AGENTS[agent.id];
     out(`${agent.name} ${agent.version ?? '(version unknown)'}  -  ${found.files[agent.id].path}`);
