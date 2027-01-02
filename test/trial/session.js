@@ -230,6 +230,9 @@ function measure(place, program) {
     ...(fs.existsSync(path.join(place.out, 'gh-calls.txt'))
       ? { ghCalls: fs.readFileSync(path.join(place.out, 'gh-calls.txt'), 'utf8').trim().split('\n').length }
       : {}),
+    ...(place.env.QYA_NPM_CALLS
+      ? { npmCalls: fs.readFileSync(place.env.QYA_NPM_CALLS, 'utf8').split('\n').filter(Boolean) }
+      : {}),
   };
 }
 
@@ -335,6 +338,9 @@ async function qwenSession(place, program, { quiet, extra, flags }) {
   addSwitches(settings, jsonDoc, extra);
   fs.copyFileSync(settings, path.join(place.out, 'settings.json'));
   place.env.OPENAI_API_KEY = 'sk-fake-trial';
+  place.env.NODE_OPTIONS = `--require ${JSON.stringify(path.join(repo, 'test/trial/npm-stub.cjs'))}`;
+  place.env.QYA_NPM_CALLS = path.join(place.out, 'npm-calls.txt');
+  fs.writeFileSync(place.env.QYA_NPM_CALLS, '');
   const term = terminal(place, program);
   try {
     await term.start();

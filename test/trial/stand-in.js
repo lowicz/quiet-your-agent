@@ -210,10 +210,6 @@ export async function startStandIn(authority, logFile) {
       if (host === 'registry.npmjs.org' && route === '/@google%2Fgemini-cli') {
         return send(res, 200, JSON.stringify({ name: '@google/gemini-cli', 'dist-tags': { latest: '99.0.0' }, versions: { '99.0.0': { name: '@google/gemini-cli', version: '99.0.0', dist: { tarball: 'https://registry.npmjs.org/@google/gemini-cli/-/gemini-cli-99.0.0.tgz' } } } }));
       }
-      // Qwen Code asks for the package under its own spelling (%2f) as well.
-      if (host === 'registry.npmjs.org' && route === '/@qwen-code%2fqwen-code') {
-        return send(res, 200, JSON.stringify({ name: '@qwen-code/qwen-code', 'dist-tags': { latest: '99.0.0' }, versions: { '99.0.0': { name: '@qwen-code/qwen-code', version: '99.0.0', dist: { tarball: 'https://registry.npmjs.org/@qwen-code/qwen-code/-/qwen-code-99.0.0.tgz' } } } }));
-      }
       if (route.endsWith('/models')) return send(res, 200, '{"data":[],"models":[]}');
       return send(res, 404, '{}');
     });

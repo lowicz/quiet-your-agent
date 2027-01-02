@@ -207,8 +207,11 @@ Claude Code rewrites it itself.
   model. Usage statistics and the model catalog download were measured together:
   with usage statistics off, models.dev is not contacted either, so `scan` shows the
   download as off.
-- Qwen Code's update check and self-update were measured the same way as Gemini's.
-  The `QWEN_USAGE_STATISTICS_ENABLED` variable is not read.
+- Qwen Code's update check and self-update go through npm. Their requests were
+  counted with the real npm on Linux, the same way as Gemini's. The trial puts a
+  stand-in npm in its place, which names a newer version, records what Qwen Code
+  asks and installs nothing, because Qwen Code drops the check when npm takes more
+  than 5 seconds. The `QWEN_USAGE_STATISTICS_ENABLED` variable is not read.
 - Gemini's update check and self-update were measured with a stand-in registry that
   announces a newer version; npm's request for the package was answered with 404,
   so nothing was installed.
