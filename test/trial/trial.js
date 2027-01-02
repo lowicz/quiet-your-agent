@@ -59,10 +59,10 @@ const GEMINI_SESSIONS = [
 ];
 
 // What Qwen Code does unasked, as `yes` or `no` per session: usage uploads to rum.aliyuncs.com,
-// the models.dev download, the update check at the npm registry, the attempt to install a newer version
-// (the stand-in announces one, and the package download that follows answers 404), a model request
-// for a next-prompt suggestion and one for a label after the tool calls. Each switch is tried alone on
-// factory settings, which is how a person's file looks before `quiet`.
+// the models.dev download, the update check through npm, the attempt to install a newer version
+// (a stand-in npm names one and records both calls), a model request for a next-prompt suggestion
+// and one for a label after the tool calls. Each switch is tried alone on factory settings, which
+// is how a person's file looks before `quiet`.
 const QWEN_ON = { uploads: 'yes', catalog: 'yes', check: 'yes', install: 'yes', suggestion: 'yes', label: 'yes' };
 const QWEN_SESSIONS = [
   { name: 'factory', ...QWEN_ON },
@@ -118,31 +118,23 @@ async function main() {
         check(`gemini ${spec.name}: ordered file`, 'ok', outcome.file);
       })());
     }
-    // Qwen Code gives its update check 5 seconds. Eight sessions starting at once on a loaded runner
-    // (macOS CI) let one miss it, and with it the attempt to install; so they run in two waves of four,
-    // and the certificates of the hosts they use are made before any session starts.
-    for (const host of ['registry.npmjs.org', 'models.dev', 'api.example.com', 'gb4w8c3ygj-default-sea.rum.aliyuncs.com']) {
-      if (wanted.includes('qwen')) authority.contextFor(host);
-    }
-    const qwenWaves = [QWEN_SESSIONS.slice(0, 4), QWEN_SESSIONS.slice(4)];
-    if (wanted.includes('qwen')) {
+    for (const spec of wanted.includes('qwen') ? QWEN_SESSIONS : []) {
       jobs.push((async () => {
-        for (const wave of qwenWaves) await Promise.all(wave.map(qwenSession));
+        const extra = (spec.extra ?? []).map(([group, key, raw]) => ({ path: [group, key], raw }));
+        const outcome = await measureSession({ agent: 'qwen', program: QWEN, results, work, authority, name: `qwen-${spec.name}`, quiet: spec.quiet, flags: spec.flags, extra });
+        const contacted = (found) => (found ? 'yes' : 'no');
+        const reached = (prefix) => outcome.endpoints.some((e) => e.startsWith(prefix));
+        // A version of Qwen Code that asks the registry itself, without npm, still counts as checking.
+        const asked = outcome.npmCalls.some((c) => c.startsWith('npm view @qwen-code/qwen-code ')) || reached('GET registry.npmjs.org/');
+        const installs = outcome.npmCalls.some((c) => c.startsWith('npm install ') && c.includes('@qwen-code/qwen-code@99.0.0'));
+        check(`qwen ${spec.name}: uploads to rum.aliyuncs.com`, spec.uploads, contacted(outcome.endpoints.some((e) => /^POST \S+\.rum\.aliyuncs\.com\//.test(e))));
+        check(`qwen ${spec.name}: catalog download from models.dev`, spec.catalog, contacted(reached('GET models.dev/')));
+        check(`qwen ${spec.name}: update check`, spec.check, contacted(asked));
+        check(`qwen ${spec.name}: attempt to install a newer version`, spec.install, contacted(installs));
+        check(`qwen ${spec.name}: next-prompt suggestion`, spec.suggestion, contacted(outcome.purposes.includes('next-prompt-suggestion')));
+        check(`qwen ${spec.name}: label after tool calls`, spec.label, contacted(outcome.purposes.includes('tool-use-label')));
+        check(`qwen ${spec.name}: ordered file`, 'ok', outcome.file);
       })());
-    }
-    async function qwenSession(spec) {
-      const extra = (spec.extra ?? []).map(([group, key, raw]) => ({ path: [group, key], raw }));
-      const outcome = await measureSession({ agent: 'qwen', program: QWEN, results, work, authority, name: `qwen-${spec.name}`, quiet: spec.quiet, flags: spec.flags, extra });
-      const contacted = (found) => (found ? 'yes' : 'no');
-      const reached = (prefix) => outcome.endpoints.some((e) => e.startsWith(prefix));
-      // The check asks for %2f in the package's name (as npm does); only the tarball request is the install attempt.
-      check(`qwen ${spec.name}: uploads to rum.aliyuncs.com`, spec.uploads, contacted(outcome.endpoints.some((e) => /^POST \S+\.rum\.aliyuncs\.com\//.test(e))));
-      check(`qwen ${spec.name}: catalog download from models.dev`, spec.catalog, contacted(reached('GET models.dev/')));
-      check(`qwen ${spec.name}: update check at the registry`, spec.check, contacted(reached('GET registry.npmjs.org/@qwen-code%2fqwen-code')));
-      check(`qwen ${spec.name}: attempt to install a newer version`, spec.install, contacted(outcome.endpoints.some((e) => e.endsWith('.tgz'))));
-      check(`qwen ${spec.name}: next-prompt suggestion`, spec.suggestion, contacted(outcome.purposes.includes('next-prompt-suggestion')));
-      check(`qwen ${spec.name}: label after tool calls`, spec.label, contacted(outcome.purposes.includes('tool-use-label')));
-      check(`qwen ${spec.name}: ordered file`, 'ok', outcome.file);
     }
     for (const agent of ['claude', 'codex'].filter((a) => wanted.includes(a))) {
       const program = PROGRAMS[agent];
